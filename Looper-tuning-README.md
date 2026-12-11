@@ -35,7 +35,7 @@ Phone layout starts at **768px** wide in `css/styles.css` (`@media(max-width:768
 | `--white` | `#F3F1EC` | `#0B0C10` | main text colour (the name is historical — it means "foreground") |
 | `--text-2`, `--text-3` | cream 68% / 55% | ink 72% / 62% | secondary text |
 | `--line` | white 10% | ink 12% | borders, dividers |
-| `--blue`, `--violet` | `#0066FF`, `#7A5CFF` | same | brand accent (same in both modes) |
+| `--blue`, `--accent-ink` | `#0066FF`, `#3D8BFF` | same | brand accent; `--accent-ink` is the lighter blue for small text |
 | `--stage` | `#06040e` | `#ECE8DF` | background of the Work canvas |
 | `--partners-bg` | dark radial | cream radial | Partners section background |
 | `--stack-shadow`, `--shade` | | | shadow between stacked pages / colour a covered page dims to |
@@ -93,7 +93,7 @@ Cards are stacked front-to-back by depth, so a card in front always fully covers
 | What | Search in `css/styles.css` | Current |
 |---|---|---|
 | Service name size | `.svc-row-name{` → `font-size` | `clamp(.9775rem,2.78vw,2.608rem)` (phone: `clamp(.874rem,4.347vw,1.304rem)` in the `@media(max-width:768px)` block, search `.svc-row-name{grid-row:2`) |
-| Small text (index, caption, "Includes", list) | `.svc-row-num{`, `.svc-meta{`, `.svc-cap{`, `.svc-list-label{`, `.svc-row-tags span{` | `.7906rem` each |
+| Small text (index, caption, "Includes", list) | `.svc-row-num{`, `.svc-meta{`, `.svc-list-label{`, `.svc-row-tags span{` | `.8125rem` each |
 | Row height | `min-height:clamp(300px,27vw,400px)` in `.svc-row{` | lower = tighter list |
 | Row inner spacing | `padding:34px 0 32px` | |
 | Right column width | `grid-template-columns:minmax(0,1fr) minmax(240px,340px)` | the `340px` is the max width of the "Includes" list |
@@ -137,9 +137,10 @@ CSS side (`css/styles.css`): section title `.work-head{` (position) and it uses 
 
 ---
 
-## 9. Visual Stories (photo cards)
+## 9. Visual Stories (pinned photo strip)
 
-`index.html`, search `class="ph-card"` — 9 cards, each `<div class="ph-card" data-tilt="-3" id="phcN">`. Add one by copying a block and giving it a new id (`phc10`), then add a colour to `const phHues=[…]` in `js/main.js`. Card size: `.ph-card{` → `width:clamp(180px,18vw,250px)`, `aspect-ratio:3/4`. The belt's tilt/starting point: `.ph-rail{` → `rotate(-13deg)`, `translate(75vw,0)`.
+Scrolling down slides a strip of photos (three high) to the left; once the last column is on screen the page carries on to Branding. The section is pinned inside `#vsWrap`, whose height `js/stories.js` sets to match the strip's length.
+Photos: `js/config.js` → `stories: [ … ]` — each `{ src, thumb, alt }` plus optional `title` / `caption`. `thumb` (≈400×500, in `images/stories/thumb/`) is what the strip draws; `src` (≤1800px, `images/stories/`) loads only when a photo is opened. They were made from the `visual stories` folder; `images/stories/sources.tsv` says which original each number is. To add photos, put a large and a small copy there and add a line to the list. Feel: top of `js/stories.js` → `const S = { tile: 280, gap: 26, bend: 0.55, radius: 6 }` (max tile width, gap, how far the strip leans when scrolled fast, corner radius) and `ROWS`. Opened straight from disk (file://) browsers block WebGL from reading local photos, so you get a simpler strip (`.vs-track`) — preview through a local server (e.g. VS Code Live Server) to see the real one. Without WebGL2 or with reduced motion it shows a plain grid (`.vs-grid`).
 
 ---
 
@@ -179,7 +180,7 @@ CSS side (`css/styles.css`): section title `.work-head{` (position) and it uses 
 * **Fewer / more hero cards:** the two `slice(0,10)` in `js/main.js` + the list in `js/config.js`.
 * **Calmer hero:** `SPIN_DEG_PER_S` → `4`, and set the per-card variation numbers in §4 to `0`.
 * **Bigger headings everywhere:** `.sec-title{` in `css/styles.css` (one rule drives every section title); other big texts: `.svc-row-name`, `.wip-name`, `.c-title`, `.statement-title`, `.cta-title`.
-* **Different accent colour:** `--blue` / `--violet` at the top of `css/styles.css` (and `#0066ff` in a few canvas colours: search `accentCSS` / `0,102,255` if you want it everywhere).
+* **Different accent colour:** `--blue`, `--blue-rgb` and `--accent-ink` at the top of `css/styles.css` (and `#0066ff` in a few canvas colours in `js/main.js`: search `accentCSS` / `0,102,255` if you want it everywhere).
 
 ---
 

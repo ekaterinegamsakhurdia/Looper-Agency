@@ -4,23 +4,25 @@
 <meta charset="utf-8">
 <title>Looper Agency</title>
 <meta name="description" content="Looper is a marketing communications agency in Tbilisi, Georgia — brands, campaigns and digital experiences that move people and businesses forward.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 28'%3E%3Crect width='44' height='28' fill='%2307080b'/%3E%3Cpath d='M22 14C22 14 17 4 10 4C4.477 4 1 8.477 1 14C1 19.523 4.477 24 10 24C17 24 22 14 22 14ZM22 14C22 14 27 24 34 24C39.523 24 43 19.523 43 14C43 8.477 39.523 4 34 4C27 4 22 14 22 14Z' fill='none' stroke='%230066FF' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 28'%3E%3Crect width='44' height='28' fill='%2307080b'/%3E%3Cpath d='M22 14C22 14 17 4 10 4C4.477 4 1 8.477 1 14C1 19.523 4.477 24 10 24C17 24 22 14 22 14ZM22 14C22 14 27 24 34 24C39.523 24 43 19.523 43 14C43 8.477 39.523 4 34 4C27 4 22 14 22 14Z' fill='none' stroke='%230066FF' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"> -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script id="themeBoot">
-/* Dark only. LOOPER_THEME is kept as a constant so the canvases can read the stage colour. */
-(function(){document.documentElement.setAttribute('data-theme','dark');window.LOOPER_THEME={light:false,stage:'#06040e',stageRGB:'6,4,14'};})();
+/* Dark only. LOOPER_THEME is kept as a constant so the canvases can read the stage colour.
+   The "js" class lets CSS hide things that JS reveals later — without JS everything simply shows. */
+(function(){document.documentElement.setAttribute('data-theme','dark');document.documentElement.classList.add('js');window.LOOPER_THEME={light:false,stage:'#06040e',stageRGB:'6,4,14'};})();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@400;500&family=Noto+Sans+Georgian:wght@400;500;700&display=swap">
 
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+<a class="skip-link" href="#home">Skip to content</a>
 <!-- LOADER -->
 <div id="loader">
   <canvas id="loaderCanvas"></canvas>
   <div class="loader-meta">
     <div class="loader-pct" id="loaderPct">0<span style="font-size:.5em;opacity:.4">%</span></div>
-    <div class="loader-label">Loading experience</div>
+    <div class="loader-label">Looper Agency</div>
   </div>
   <button class="loader-skip" id="loaderSkip" type="button">Skip intro</button>
 </div>
@@ -62,10 +64,14 @@
   <!-- Hero content: title + sub ABOVE cards, actions BELOW cards -->
   <div class="hero-top"><div class="hero-head">
   <p class="hero-eyebrow">Marketing Communications Agency · Tbilisi, Georgia</p>
-  <h1 class="hero-title" id="heroTitle">
-    <span class="word" style="animation-delay:.02s">BREAK</span><span style="display:inline"> </span><span class="word blue" style="animation-delay:.1s">THE</span><span style="display:inline"> </span><span class="word" style="animation-delay:.18s" aria-label="LOOP">L<span class="inf-o" aria-hidden="true"><svg viewBox="0 0 100 48" focusable="false"><path d="M50 24C42 8 31 5.5 22 5.5C11 5.5 5.5 14 5.5 24C5.5 34 11 42.5 22 42.5C31 42.5 42 40 50 24C58 8 69 5.5 78 5.5C89 5.5 94.5 14 94.5 24C94.5 34 89 42.5 78 42.5C69 42.5 58 40 50 24Z"/></svg></span>P</span>
+  <h1 class="hero-title" id="heroTitle" aria-label="Break the loop">
+    <span class="word" style="animation-delay:.02s" aria-hidden="true">BREAK</span><span style="display:inline"> </span><span class="word blue" style="animation-delay:.1s" aria-hidden="true">THE</span><span style="display:inline"> </span><span class="word" style="animation-delay:.18s" aria-hidden="true">L<span class="inf-o"><svg viewBox="0 0 100 48" focusable="false"><path d="M50 24C42 8 31 5.5 22 5.5C11 5.5 5.5 14 5.5 24C5.5 34 11 42.5 22 42.5C31 42.5 42 40 50 24C58 8 69 5.5 78 5.5C89 5.5 94.5 14 94.5 24C94.5 34 89 42.5 78 42.5C69 42.5 58 40 50 24Z"/></svg></span>P</span>
   </h1>
   </div><!-- /hero-head -->
+  <div class="hero-side">
+    <p class="hero-sub">Brands, campaigns and digital experiences that move people and businesses forward.</p>
+    <div class="hero-actions"><a class="btn-blue" href="#contact">Start a Project</a><a class="btn-out-dark" href="#work">See our work</a></div>
+  </div>
   </div><!-- /hero-top -->
   <button class="pm-open" id="pmOpen" type="button" hidden onclick="window.openPartnerManager&&window.openPartnerManager()">▣ Card images</button>
   <div class="scroll-hint">
@@ -77,10 +83,10 @@
 <!-- STATS -->
 <div class="stats-band" id="statsBand">
   <div class="stats-row">
-    <div class="stat-cell rv"><div class="stat-num" data-count="102" data-suffix="+">0</div><div class="stat-label">Local Partners</div></div>
-    <div class="stat-cell rv"><div class="stat-num">∞</div><div class="stat-label">Global Reach</div></div>
-    <div class="stat-cell rv"><div class="stat-num" data-count="500" data-suffix="+">0</div><div class="stat-label">Projects Done</div></div>
-    <div class="stat-cell rv"><div class="stat-num" data-count="3" data-suffix="M+">0</div><div class="stat-label">Ad Spend Managed</div></div>
+    <div class="stat-cell rv"><div class="stat-num" data-count="102" data-suffix="+">0</div><div class="stat-label">Local partners</div></div>
+    <div class="stat-cell rv"><div class="stat-num" data-count="5">0</div><div class="stat-label">Years in business</div></div>
+    <div class="stat-cell rv"><div class="stat-num" data-count="500" data-suffix="+">0</div><div class="stat-label">Projects done</div></div>
+    <div class="stat-cell rv"><div class="stat-num" data-count="3" data-suffix="M+">0</div><div class="stat-label">Ad spend managed</div></div>
   </div>
 </div>
 
@@ -94,7 +100,7 @@
       <span class="sl" data-line="1">AREN'T BUILT</span>
       <span class="sl" data-line="2">THEY'RE <span class="blue">LOOPED</span></span>
     </h2>
-    <p class="statement-sub">Every campaign, every identity, every pixel — an infinite loop of strategy, creativity, and impact. Five years. 102+ partners. Zero compromises.</p>
+    <p class="statement-sub">Every campaign, every identity, every pixel — an infinite loop of strategy, creativity, and impact. Five years. 102+ partners.</p>
   </div>
 </section>
 
@@ -130,7 +136,6 @@
       <span class="svc-row-num">A — 1</span>
       <div class="svc-meta"><span>Service</span><b>01 / 09</b></div>
       <span class="svc-row-name">Social Media</span>
-      <span class="svc-cap">Looper — Social Media</span>
       <div class="svc-row-tags"><span class="svc-list-label">Includes</span><div class="svc-list"><span>Content Strategy</span><span>Community Management</span><span>Paid Social</span></div></div>
     </div>
 
@@ -140,7 +145,6 @@
       <span class="svc-row-num">A — 2</span>
       <div class="svc-meta"><span>Service</span><b>02 / 09</b></div>
       <span class="svc-row-name">Digital Marketing</span>
-      <span class="svc-cap">Looper — Digital Marketing</span>
       <div class="svc-row-tags"><span class="svc-list-label">Includes</span><div class="svc-list"><span>SEO / SEM</span><span>Performance Campaigns</span><span>Analytics</span></div></div>
     </div>
 
@@ -150,7 +154,6 @@
       <span class="svc-row-num">A — 3</span>
       <div class="svc-meta"><span>Service</span><b>03 / 09</b></div>
       <span class="svc-row-name">Photo &amp; Video Production</span>
-      <span class="svc-cap">Looper — Photo & Video Production</span>
       <div class="svc-row-tags"><span class="svc-list-label">Includes</span><div class="svc-list"><span>Commercial Video</span><span>Photography</span><span>Post-production</span></div></div>
     </div>
 
@@ -160,7 +163,6 @@
       <span class="svc-row-num">A — 4</span>
       <div class="svc-meta"><span>Service</span><b>04 / 09</b></div>
       <span class="svc-row-name">Branding</span>
-      <span class="svc-cap">Looper — Branding</span>
       <div class="svc-row-tags"><span class="svc-list-label">Includes</span><div class="svc-list"><span>Brand Identity</span><span>Visual System</span><span>Brand Strategy</span></div></div>
     </div>
 
@@ -170,7 +172,6 @@
       <span class="svc-row-num">A — 5</span>
       <div class="svc-meta"><span>Service</span><b>05 / 09</b></div>
       <span class="svc-row-name">Graphic &amp; Motion Design</span>
-      <span class="svc-cap">Looper — Graphic & Motion Design</span>
       <div class="svc-row-tags"><span class="svc-list-label">Includes</span><div class="svc-list"><span>Print Design</span><span>Motion Graphics</span><span>UI / UX</span></div></div>
     </div>
 
@@ -180,7 +181,6 @@
       <span class="svc-row-num">A — 6</span>
       <div class="svc-meta"><span>Service</span><b>06 / 09</b></div>
       <span class="svc-row-name">E-commerce</span>
-      <span class="svc-cap">Looper — E-commerce</span>
       <div class="svc-row-tags"><span class="svc-list-label">Includes</span><div class="svc-list"><span>Store Development</span><span>Conversion Optimisation</span><span>CRM</span></div></div>
     </div>
 
@@ -190,7 +190,6 @@
       <span class="svc-row-num">A — 7</span>
       <div class="svc-meta"><span>Service</span><b>07 / 09</b></div>
       <span class="svc-row-name">Integrated Campaigns</span>
-      <span class="svc-cap">Looper — Integrated Campaigns</span>
       <div class="svc-row-tags"><span class="svc-list-label">Includes</span><div class="svc-list"><span>360° Strategy</span><span>Cross-channel Execution</span><span>Reporting</span></div></div>
     </div>
 
@@ -199,8 +198,7 @@
       data-icon-label="Print">
       <span class="svc-row-num">A — 8</span>
       <div class="svc-meta"><span>Service</span><b>08 / 09</b></div>
-      <span class="svc-row-name">Polygraphy</span>
-      <span class="svc-cap">Looper — Polygraphy</span>
+      <span class="svc-row-name">Print &amp; Packaging</span>
       <div class="svc-row-tags"><span class="svc-list-label">Includes</span><div class="svc-list"><span>Print Production</span><span>Packaging Design</span><span>Large Format</span></div></div>
     </div>
 
@@ -210,7 +208,6 @@
       <span class="svc-row-num">A — 9</span>
       <div class="svc-meta"><span>Service</span><b>09 / 09</b></div>
       <span class="svc-row-name">Web Development</span>
-      <span class="svc-cap">Looper — Web Development</span>
       <div class="svc-row-tags"><span class="svc-list-label">Includes</span><div class="svc-list"><span>Web Design</span><span>Development</span><span>SEO</span></div></div>
     </div>
 
@@ -221,7 +218,7 @@
 <!-- MARQUEE -->
 <div class="marquee-band" aria-hidden="true" data-section="dark">
   <div class="marquee-track">
-    <span>Social Media</span><span class="dot">∞</span><span>Digital Marketing</span><span class="dot">∞</span><span>Photo & Video</span><span class="dot">∞</span><span>Branding</span><span class="dot">∞</span><span>Motion Design</span><span class="dot">∞</span><span>E-commerce</span><span class="dot">∞</span><span>Web Development</span><span class="dot">∞</span><span>Polygraphy</span><span class="dot">∞</span><span>Social Media</span><span class="dot">∞</span><span>Digital Marketing</span><span class="dot">∞</span><span>Photo & Video</span><span class="dot">∞</span><span>Branding</span><span class="dot">∞</span><span>Motion Design</span><span class="dot">∞</span><span>E-commerce</span><span class="dot">∞</span><span>Web Development</span><span class="dot">∞</span><span>Polygraphy</span><span class="dot">∞</span>
+    <span>Social Media</span><span class="dot">∞</span><span>Digital Marketing</span><span class="dot">∞</span><span>Photo & Video</span><span class="dot">∞</span><span>Branding</span><span class="dot">∞</span><span>Motion Design</span><span class="dot">∞</span><span>E-commerce</span><span class="dot">∞</span><span>Web Development</span><span class="dot">∞</span><span>Print &amp; Packaging</span><span class="dot">∞</span><span>Social Media</span><span class="dot">∞</span><span>Digital Marketing</span><span class="dot">∞</span><span>Photo & Video</span><span class="dot">∞</span><span>Branding</span><span class="dot">∞</span><span>Motion Design</span><span class="dot">∞</span><span>E-commerce</span><span class="dot">∞</span><span>Web Development</span><span class="dot">∞</span><span>Print &amp; Packaging</span><span class="dot">∞</span>
   </div>
 </div>
 
@@ -237,6 +234,8 @@
     <p class="sec-eyebrow">Selected Projects</p>
     <h2 class="sec-title">Our Work</h2>
   </div>
+  <!-- the projects as text, for keyboard and screen-reader users (filled from PROJECTS in main.js) -->
+  <ol class="sr-only work-list" id="workList" aria-label="Projects"></ol>
   <!-- Custom cursor (hidden: native cursor is used site-wide) -->
   <div id="workCursor">
     <div class="wc-inner"></div>
@@ -272,213 +271,64 @@
 </div><!-- /work pin -->
 </div><!-- /work-wrap -->
 
-<!-- PARTNERS — collage of partner logos -->
-<section class="partners-section" id="partners" data-section="dark">
-  <div class="pt-copy">
-    <p class="sec-eyebrow">Our Partners</p>
-    <h2 class="pt-title">Brands that<br>trust the <em>loop</em></h2>
-    <p class="pt-sub">From banks and universities to retail and dining — 102+ local partners rely on Looper to tell their story.</p>
-    <a class="btn-blue" href="#contact">Start a Project</a>
+<!-- PARTNERS — "Trusted by Georgia's leading ___": the last word cycles through industries and the
+     matching logos come into focus. Industries + logo order: js/main.js (PARTNERS). Logos: js/config.js -->
+<section class="partners-section" id="partners" data-section="dark" aria-labelledby="ptHeading">
+  <div class="pt-inner">
+    <div class="pt-head">
+      <div>
+        <p class="sec-eyebrow rv">Our Partners</p>
+        <h2 class="pt-title" id="ptHeading" aria-label="Trusted by Georgia's leading banks, universities, retailers, restaurants and insurers">
+          <span class="pt-lead" aria-hidden="true">Trusted by<br>Georgia's leading</span>
+          <span class="pt-word" id="ptWord" aria-hidden="true"><span class="pt-w in">banks</span></span>
+        </h2>
+      </div>
+      <div class="pt-aside rv">
+        <p class="pt-sub">102+ local partners rely on Looper to tell their story. Here are a few of them.</p>
+        <a class="btn-blue" href="#contact">Start a Project</a>
+      </div>
+    </div>
+
+    <div class="pt-bar-row">
+      <div class="pt-tabs" id="ptTabs" role="group" aria-label="Show partners by industry"></div>
+      <div class="pt-count" id="ptCount" aria-hidden="true"><span class="wt-num" id="ptCur">01</span><div class="wt-ticks" id="ptTicks"><div class="wt-marker" id="ptMarker"></div></div><span class="wt-num dim" id="ptTotal">09</span></div>
+    </div>
+    <ul class="pt-grid" id="ptStage" aria-label="Partners"></ul>
   </div>
-  <div class="pt-stage" id="ptStage"></div>
   <button class="pt-open" id="ptOpen" type="button" hidden>▣ Partner logos</button>
 </section>
 
-<!-- VISUAL STORIES — Scroll-driven diagonal conveyor -->
-<div class="photo-section" id="photoSection" data-section="dark">
-  <!-- sticky viewport -->
-  <div class="photo-pin" id="photoPin">
-    <div class="pin-prog" aria-hidden="true"><i></i></div>
+<!-- VISUAL STORIES — pinned photo strip: scrolling down slides it sideways, then the page moves on.
+     Photos: LOOPER_CONFIG.stories in js/config.js (files in images/stories). The wrapper's height is set by js/stories.js -->
+<div id="vsAnchor" style="height:0"></div>
+<div class="vs-wrap" id="vsWrap" data-section="dark">
+<section class="photo-section" id="photoSection" data-section="dark" aria-labelledby="vsHeading">
+  <div class="vs-field" id="vsField"><canvas id="vsCanvas" aria-hidden="true"></canvas></div>
+  <div class="vs-fade" aria-hidden="true"></div>
 
-    <!-- header (stays fixed in top-left while scrolling) -->
-    <div class="photo-header">
-      <p class="sec-eyebrow">Photography</p>
-      <h2 class="sec-title" style="color:var(--white)">Visual Stories<br>We've Told</h2>
+  <div class="photo-header">
+    <p class="sec-eyebrow">Photography</p>
+    <h2 class="sec-title" id="vsHeading">Visual Stories<br>We've Told</h2>
+  </div>
+
+  <!-- keyboard / screen-reader way in: hidden until a button in it gets focus -->
+  <ul class="vs-keys" id="vsKeys" aria-label="Open a photo"></ul>
+
+  <!-- shown while a photo is open -->
+  <div class="vs-info" id="vsInfo" aria-live="polite">
+    <div class="vs-info-text">
+      <h3 class="wip-name"><span class="wip-arrow" aria-hidden="true">&#8627;</span><span id="vsTitle"></span></h3>
+      <p class="wip-desc" id="vsCaption"></p>
     </div>
+    <button class="btn-out-dark vs-close" id="vsClose" type="button">Close</button>
+  </div>
 
-    <!-- the diagonal moving rail -->
-    <div class="ph-rail" id="phRail">
-
-      <!-- Card 1 -->
-      <div class="ph-card" data-tilt="-3" id="phc1">
-        <div class="ph-tape"></div>
-        <div class="ph-inner">
-          <canvas id="ph1"></canvas>
-          <div class="ph-lines"></div>
-        </div>
-        <div class="ph-ov"><div class="ph-tag">Outdoor Photography</div><div class="ph-name">2 TONS</div></div>
-        <svg class="ph-doodle" viewBox="0 0 336 392" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- rough hand-drawn border loop -->
-          <path d="M 28 20 Q 90 8 170 14 Q 250 8 310 22 Q 324 50 320 180 Q 326 290 312 368 Q 250 382 170 376 Q 90 382 26 366 Q 12 290 16 180 Q 10 70 28 20 Z" style="--dlen:1100"/>
-          <!-- corner star doodle top-right -->
-          <line x1="296" y1="34" x2="316" y2="14" style="--dlen:30"/>
-          <line x1="316" y1="34" x2="296" y2="14" style="--dlen:30"/>
-          <!-- small arrow bottom-left -->
-          <polyline points="34,342 20,356 34,370" style="--dlen:50"/>
-          <line x1="20" y1="356" x2="60" y2="356" style="--dlen:40"/>
-        </svg>
-      </div>
-
-      <!-- Card 2 -->
-      <div class="ph-card" data-tilt="2" id="phc2">
-        <div class="ph-tape"></div>
-        <div class="ph-inner">
-          <canvas id="ph2"></canvas>
-          <div class="ph-lines"></div>
-        </div>
-        <div class="ph-ov"><div class="ph-tag">New Collection</div><div class="ph-name">ADAMIANI</div></div>
-        <svg class="ph-doodle" viewBox="0 0 336 392" fill="none">
-          <path d="M 32 24 Q 100 10 170 16 Q 240 10 306 24 Q 320 60 318 180 Q 322 300 308 368 Q 240 382 170 376 Q 100 382 30 366 Q 16 300 18 180 Q 14 70 32 24 Z" style="--dlen:1100"/>
-          <!-- circles doodle -->
-          <circle cx="306" cy="38" r="10" style="--dlen:65"/>
-          <circle cx="306" cy="38" r="6" style="--dlen:40"/>
-          <!-- wavy underline at bottom -->
-          <path d="M 40 358 Q 70 352 100 358 Q 130 364 160 358 Q 190 352 220 358 Q 250 364 280 358 Q 300 354 310 358" style="--dlen:290"/>
-        </svg>
-      </div>
-
-      <!-- Card 3 -->
-      <div class="ph-card" data-tilt="-1" id="phc3">
-        <div class="ph-tape"></div>
-        <div class="ph-inner">
-          <canvas id="ph3"></canvas>
-          <div class="ph-lines"></div>
-        </div>
-        <div class="ph-ov"><div class="ph-tag">Product Photography</div><div class="ph-name">LA FARINA</div></div>
-        <svg class="ph-doodle" viewBox="0 0 336 392" fill="none">
-          <path d="M 30 18 Q 95 6 170 12 Q 245 6 308 20 Q 322 55 320 180 Q 326 295 310 370 Q 245 384 170 378 Q 95 384 28 368 Q 14 295 16 180 Q 10 68 30 18 Z" style="--dlen:1100"/>
-          <!-- triple dot top-left corner -->
-          <circle cx="38" cy="28" r="3" style="fill:var(--ink);--dlen:20"/>
-          <circle cx="52" cy="22" r="3" style="fill:var(--ink);--dlen:20"/>
-          <circle cx="66" cy="20" r="3" style="fill:var(--ink);--dlen:20"/>
-          <!-- bracket bottom-right -->
-          <path d="M 300 350 L 316 350 L 316 374 L 300 374" style="--dlen:80"/>
-        </svg>
-      </div>
-
-      <!-- Card 4 -->
-      <div class="ph-card" data-tilt="4" id="phc4">
-        <div class="ph-tape"></div>
-        <div class="ph-inner">
-          <canvas id="ph4"></canvas>
-          <div class="ph-lines"></div>
-        </div>
-        <div class="ph-ov"><div class="ph-tag">Interior Photography</div><div class="ph-name">STRADA</div></div>
-        <svg class="ph-doodle" viewBox="0 0 336 392" fill="none">
-          <path d="M 26 22 Q 92 8 170 14 Q 248 8 312 22 Q 326 58 322 180 Q 328 298 314 370 Q 248 384 170 378 Q 92 384 24 368 Q 10 298 14 180 Q 8 68 26 22 Z" style="--dlen:1100"/>
-          <!-- zigzag top -->
-          <polyline points="60,12 80,22 100,10 120,22 140,10 160,22 180,10 200,22 220,10 240,22 260,10" style="--dlen:280"/>
-          <!-- small heart bottom-left -->
-          <path d="M 36 358 C 36 350 46 345 50 353 C 54 345 64 350 64 358 C 64 366 50 376 50 376 C 50 376 36 366 36 358 Z" style="--dlen:120"/>
-        </svg>
-      </div>
-
-      <!-- Card 5 -->
-      <div class="ph-card" data-tilt="-2" id="phc5">
-        <div class="ph-tape"></div>
-        <div class="ph-inner">
-          <canvas id="ph5"></canvas>
-          <div class="ph-lines"></div>
-        </div>
-        <div class="ph-ov"><div class="ph-tag">Catalog Photography</div><div class="ph-name">SPAR</div></div>
-        <svg class="ph-doodle" viewBox="0 0 336 392" fill="none">
-          <path d="M 28 20 Q 95 7 170 13 Q 245 7 310 21 Q 324 56 320 180 Q 326 294 312 368 Q 245 382 170 376 Q 95 382 26 366 Q 12 294 16 180 Q 10 68 28 20 Z" style="--dlen:1100"/>
-          <!-- spiral top-right -->
-          <path d="M 310 18 C 310 10 300 8 296 14 C 292 20 294 30 302 32 C 312 34 320 24 318 14" style="--dlen:140"/>
-          <!-- diagonal hatch bottom -->
-          <line x1="40" y1="372" x2="60" y2="352" style="--dlen:30"/>
-          <line x1="60" y1="372" x2="80" y2="352" style="--dlen:30"/>
-          <line x1="80" y1="372" x2="100" y2="352" style="--dlen:30"/>
-        </svg>
-      </div>
-
-      <!-- Card 6 -->
-      <div class="ph-card" data-tilt="1" id="phc6">
-        <div class="ph-tape"></div>
-        <div class="ph-inner">
-          <canvas id="ph6"></canvas>
-          <div class="ph-lines"></div>
-        </div>
-        <div class="ph-ov"><div class="ph-tag">Product Photography</div><div class="ph-name">NABERAULI</div></div>
-        <svg class="ph-doodle" viewBox="0 0 336 392" fill="none">
-          <path d="M 30 22 Q 96 8 170 14 Q 244 8 308 22 Q 322 56 318 180 Q 324 294 310 368 Q 244 382 170 376 Q 96 382 28 366 Q 14 294 18 180 Q 12 68 30 22 Z" style="--dlen:1100"/>
-          <!-- star burst top-left -->
-          <line x1="28" y1="20" x2="20" y2="10" style="--dlen:15"/>
-          <line x1="36" y1="14" x2="30" y2="4" style="--dlen:15"/>
-          <line x1="46" y1="12" x2="44" y2="2" style="--dlen:15"/>
-          <!-- exclamation bottom-right -->
-          <line x1="306" y1="348" x2="306" y2="368" style="--dlen:20"/>
-          <circle cx="306" cy="376" r="3" style="fill:var(--ink);--dlen:20"/>
-        </svg>
-      </div>
-
-      <!-- Card 7 -->
-      <div class="ph-card" data-tilt="-4" id="phc7">
-        <div class="ph-tape"></div>
-        <div class="ph-inner">
-          <canvas id="ph7"></canvas>
-          <div class="ph-lines"></div>
-        </div>
-        <div class="ph-ov"><div class="ph-tag">Interior + Outdoor</div><div class="ph-name">SEVSAMORA</div></div>
-        <svg class="ph-doodle" viewBox="0 0 336 392" fill="none">
-          <path d="M 26 20 Q 94 6 170 12 Q 246 6 312 20 Q 326 54 322 180 Q 328 296 314 370 Q 246 384 170 378 Q 94 384 24 368 Q 10 296 14 180 Q 8 66 26 20 Z" style="--dlen:1100"/>
-          <!-- double loop top-right -->
-          <path d="M 300 10 C 318 10 326 24 316 32 C 306 40 294 32 294 20 C 294 8 310 4 318 14" style="--dlen:160"/>
-          <!-- check mark bottom-left -->
-          <polyline points="28,358 42,372 70,342" style="--dlen:80"/>
-        </svg>
-      </div>
-
-      <!-- Card 8 -->
-      <div class="ph-card" data-tilt="3" id="phc8">
-        <div class="ph-tape"></div>
-        <div class="ph-inner">
-          <canvas id="ph8"></canvas>
-          <div class="ph-lines"></div>
-        </div>
-        <div class="ph-ov"><div class="ph-tag">Outdoor Photography</div><div class="ph-name">MIVINO</div></div>
-        <svg class="ph-doodle" viewBox="0 0 336 392" fill="none">
-          <path d="M 32 18 Q 98 6 170 12 Q 242 6 308 20 Q 322 54 318 180 Q 324 294 310 368 Q 242 382 170 376 Q 98 382 30 366 Q 16 294 18 180 Q 12 66 32 18 Z" style="--dlen:1100"/>
-          <!-- arrow loop top -->
-          <path d="M 170 8 C 180 2 196 6 196 14 C 196 22 184 24 176 20 C 168 16 168 6 178 4" style="--dlen:120"/>
-          <line x1="178" y1="4" x2="186" y2="10" style="--dlen:12"/>
-          <!-- parallel lines bottom -->
-          <line x1="40" y1="358" x2="296" y2="358" style="--dlen:260"/>
-          <line x1="40" y1="368" x2="180" y2="368" style="--dlen:140"/>
-        </svg>
-      </div>
-
-      <!-- Card 9 -->
-      <div class="ph-card" data-tilt="-1" id="phc9">
-        <div class="ph-tape"></div>
-        <div class="ph-inner">
-          <canvas id="ph9"></canvas>
-          <div class="ph-lines"></div>
-        </div>
-        <div class="ph-ov"><div class="ph-tag">Catalog Photography</div><div class="ph-name">MERDINI</div></div>
-        <svg class="ph-doodle" viewBox="0 0 336 392" fill="none">
-          <path d="M 28 22 Q 95 8 170 14 Q 245 8 310 22 Q 324 57 320 180 Q 326 295 312 370 Q 245 384 170 378 Q 95 384 26 368 Q 12 295 16 180 Q 10 68 28 22 Z" style="--dlen:1100"/>
-          <!-- diamond top-right -->
-          <path d="M 308 10 L 322 24 L 308 38 L 294 24 Z" style="--dlen:90"/>
-          <!-- wavy arrow bottom left -->
-          <path d="M 70 366 C 60 358 42 362 32 368" style="--dlen:60"/>
-          <polyline points="22,364 32,368 28,378" style="--dlen:30"/>
-        </svg>
-      </div>
-
-    </div><!-- /ph-rail -->
-
-    <!-- scroll hint -->
-    <div class="ph-scroll-hint" id="phScrollHint">
-      <svg width="16" height="8" viewBox="0 0 16 8"><path d="M0 4h14M10 1l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-      Scroll to explore
-    </div>
-
-  </div><!-- /photo-pin -->
-
-  <!-- spacer: JS sets height to control scroll travel -->
-  <div class="photo-spacer" id="photoSpacer"></div>
-</div>
+  <div class="ph-scroll-hint" id="phScrollHint">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h12M13 7l-3-3M13 7l-3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Scroll to explore<span class="vs-hint-more"> · Click a photo to open</span>
+  </div>
+</section>
+</div><!-- /vs-wrap -->
 
 <!-- BRANDING -->
 <div class="brand-section panel-dark" id="branding" data-section="dark">
@@ -495,7 +345,6 @@
       <article class="b-card rv" style="--hue:250;transition-delay:0s">
         <div class="b-tilt">
           <div class="b-vis">
-            <i class="b-orb"></i><i class="b-orb o2"></i>
             <svg class="b-loops" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bLoopPath" class="l3"/><use href="#bLoopPath" class="l2"/><use href="#bLoopPath" class="l1"/></svg>
             <span class="b-glow"></span>
             <span class="b-idx">01 / 03</span><span class="b-kind">&infin; Identity</span>
@@ -509,7 +358,6 @@
       <article class="b-card rv" style="--hue:218;transition-delay:0.08s">
         <div class="b-tilt">
           <div class="b-vis">
-            <i class="b-orb"></i><i class="b-orb o2"></i>
             <svg class="b-loops" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bLoopPath" class="l3"/><use href="#bLoopPath" class="l2"/><use href="#bLoopPath" class="l1"/></svg>
             <span class="b-glow"></span>
             <span class="b-idx">02 / 03</span><span class="b-kind">&infin; Identity</span>
@@ -523,7 +371,6 @@
       <article class="b-card rv" style="--hue:238;transition-delay:0.16s">
         <div class="b-tilt">
           <div class="b-vis">
-            <i class="b-orb"></i><i class="b-orb o2"></i>
             <svg class="b-loops" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bLoopPath" class="l3"/><use href="#bLoopPath" class="l2"/><use href="#bLoopPath" class="l1"/></svg>
             <span class="b-glow"></span>
             <span class="b-idx">03 / 03</span><span class="b-kind">&infin; Identity</span>
@@ -600,12 +447,12 @@
   <div class="cta-inner">
     <p class="sec-eyebrow rv" style="margin-bottom:24px">Get In Touch</p>
     <h2 class="cta-title rv">LET'S<br><span>LOOP</span><br>TOGETHER</h2>
-    <p class="cta-sub rv">For further information reach us anytime.</p>
+    <p class="cta-sub rv">Tell us about your brand — a call or an email is all it takes to start.</p>
     <div class="cta-contacts rv">
-      <div class="cta-citem"><div class="cta-clabel">Phone</div><div class="cta-cval">(+995) 551 46 84 40</div></div>
-      <div class="cta-citem"><div class="cta-clabel">Email</div><div class="cta-cval">info@looperagency.ge</div></div>
+      <div class="cta-citem"><div class="cta-clabel">Phone</div><a class="cta-cval" href="tel:+995551468440">(+995) 551 46 84 40</a></div>
+      <div class="cta-citem"><div class="cta-clabel">Email</div><a class="cta-cval" href="mailto:info@looperagency.ge">info@looperagency.ge</a></div>
     </div>
-    <div class="hero-actions"><a class="btn-blue" href="https://www.behance.net/looperagency" target="_blank" rel="noopener">View our work ↗</a><a class="btn-out-dark" href="#careers">Careers</a></div>
+    <div class="hero-actions"><a class="btn-blue" href="mailto:info@looperagency.ge?subject=New%20project">Email us</a><a class="btn-out-dark" href="https://www.behance.net/looperagency" target="_blank" rel="noopener">See our Behance ↗</a></div>
   </div>
 </div>
 
@@ -641,9 +488,9 @@
 </footer>
 
 <!-- Partner logos modal -->
-<div id="logoManager" class="lm-modal">
+<div id="logoManager" class="lm-modal" role="dialog" aria-modal="true" aria-labelledby="lmTitle">
   <div class="pm-panel">
-    <div class="pm-title">Partner Logos
+    <div class="pm-title" id="lmTitle">Partner Logos
       <button class="pm-close" type="button" id="lmClose">× Close</button>
     </div>
     <p class="pm-hint">Click a tile to upload that partner's logo (PNG with transparent background works best)</p>
@@ -652,11 +499,11 @@
 </div>
 
 <!-- Partner Manager Modal -->
-<div id="partnerManager">
+<div id="partnerManager" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
   <div class="pm-panel">
     <div class="pm-title">
-      Card Images
-      <button class="pm-close" onclick="document.getElementById('partnerManager').classList.remove('open')">× Close</button>
+      <span id="pmTitle">Card Images</span>
+      <button class="pm-close" type="button" onclick="document.getElementById('partnerManager').classList.remove('open')">× Close</button>
     </div>
     <div class="pm-sub">Back of every card</div>
     <div class="pm-back">
@@ -676,5 +523,6 @@
 
 <script src="js/config.js"></script>
 <script src="js/main.js"></script>
+<script src="js/stories.js"></script>
 </body>
 </html>

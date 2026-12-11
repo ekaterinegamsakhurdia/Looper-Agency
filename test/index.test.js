@@ -42,17 +42,17 @@ test('document has the basic head metadata', () => {
 
 test('local stylesheet and scripts exist', () => {
   const local = tags
-    .filter((t) => t.name === 'script' || (t.name === 'link' && t.attrs.rel === 'stylesheet'))
+    .filter((t) => (t.name === 'script' && t.attrs.src) || (t.name === 'link' && t.attrs.rel === 'stylesheet'))
     .map((t) => t.attrs.src || t.attrs.href)
     .filter((url) => !/^https?:/.test(url));
 
-  assert.deepEqual(local, ['css/styles.css', 'js/config.js', 'js/main.js']);
+  assert.deepEqual(local, ['css/styles.css', 'js/config.js', 'js/main.js', 'js/stories.js']);
   for (const file of local) assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} not found`);
 });
 
-test('config.js loads before main.js, which reads its settings', () => {
-  const scripts = tags.filter((t) => t.name === 'script').map((t) => t.attrs.src);
-  assert.deepEqual(scripts, ['js/config.js', 'js/main.js']);
+test('config.js loads before the scripts that read its settings', () => {
+  const scripts = tags.filter((t) => t.name === 'script' && t.attrs.src).map((t) => t.attrs.src);
+  assert.deepEqual(scripts, ['js/config.js', 'js/main.js', 'js/stories.js']);
 });
 
 test('ids are unique', () => {
@@ -94,9 +94,9 @@ test('icon-only controls have an accessible name', () => {
 
 test('stat counters start at 0 and have numeric targets', () => {
   const counters = tags.filter((t) => 'data-count' in t.attrs);
-  assert.deepEqual(counters.map((t) => t.attrs['data-count']), ['102', '500', '3']);
+  assert.deepEqual(counters.map((t) => t.attrs['data-count']), ['102', '5', '500', '3']);
   const starts = [...html.matchAll(/data-count="\d+"[^>]*>([^<]*)</g)].map((m) => m[1]);
-  assert.deepEqual(starts, ['0', '0', '0']);
+  assert.deepEqual(starts, ['0', '0', '0', '0']);
 });
 
 test('services are listed in the order config.js maps its images to', () => {
@@ -109,7 +109,7 @@ test('services are listed in the order config.js maps its images to', () => {
     'Graphic & Motion Design',
     'E-commerce',
     'Integrated Campaigns',
-    'Polygraphy',
+    'Print & Packaging',
     'Web Development',
   ]);
 });
@@ -150,16 +150,19 @@ test('work carousel dots match the projects in main.js', () => {
   assert.match(html, new RegExp(`id="wipName">${name}<`));
 });
 
-test('photo cards each have a canvas, a tilt and a caption', () => {
-  const cards = byClass('ph-card');
-  assert.equal(cards.length, 9);
-  cards.forEach(({ attrs }, i) => {
-    assert.equal(attrs.id, `phc${i + 1}`);
-    assert.match(attrs['data-tilt'], /^-?\d+$/);
-    assert.ok(ids.includes(`ph${i + 1}`), `missing canvas ph${i + 1}`);
-  });
-  assert.equal(textOf('ph-name').filter(Boolean).length, 9);
-  assert.equal(textOf('ph-tag').filter(Boolean).length, 9);
+test('visual stories: the field has its elements and config.js has usable photos', () => {
+  for (const id of ['photoSection', 'vsField', 'vsCanvas', 'vsKeys', 'vsInfo', 'vsTitle', 'vsCaption', 'vsClose', 'phScrollHint']) {
+    assert.ok(ids.includes(id), `missing #${id}`);
+  }
+  const stories = loadConfig().stories;
+  assert.ok(stories.length >= 6 && stories.length <= 128, 'between 6 and 128 photos');
+  for (const s of stories) {
+    assert.ok(s.src, 'photo without src');
+    assert.ok(s.alt, `${s.src} has no alt text`);
+    for (const f of [s.src, s.thumb]) {
+      if (f && !/^https?:/.test(f)) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f} not found`);
+    }
+  }
 });
 
 test('contact section shows a phone number and email address', () => {

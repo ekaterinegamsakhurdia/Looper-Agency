@@ -237,7 +237,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
   const order=['services','work','partners','photoSection','branding','team','careers','contact'];
   const links=[...document.querySelectorAll('.nav-links a,.sheet-link')];
   const bar=document.getElementById('scrollProgress');
-  const pins=[...document.querySelectorAll('.pin-prog')].map(el=>({i:el.querySelector('i'),wrap:el.closest('.work-wrap,.photo-section')}));
+  const pins=[...document.querySelectorAll('.pin-prog')].map(el=>({i:el.querySelector('i'),wrap:el.closest('.work-wrap')}));
   let cur='';
   function spy(){
     const m=window._marks; if(!m) return;
@@ -267,7 +267,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
 
 /* ── PAGE STACK ── */
 (function(){
-  const els=[...document.querySelectorAll('#home,#statsBand,#about,#services,.marquee-band,#workWrap,#photoSection,.brand-section,#partners,#team,#careers,#contact,body>footer')];
+  const els=[...document.querySelectorAll('#home,#statsBand,#about,#services,.marquee-band,#workWrap,#vsWrap,.brand-section,#partners,#team,#careers,#contact,body>footer')];
   if(!els.length) return;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
   els.forEach((el,i)=>{
@@ -318,6 +318,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
   els.forEach(el=>{
     if(!el.id) return;
     if(el.id==='workWrap'){ marks.work = document.getElementById('workAnchor'); return; }
+    if(el.id==='vsWrap'){ marks.photoSection = document.getElementById('vsAnchor'); return; }
     const m=document.createElement('div'); m.style.cssText='height:0;pointer-events:none'; m.setAttribute('aria-hidden','true');
     el.parentNode.insertBefore(m, el); marks[el.id]=m;
   });
@@ -840,228 +841,109 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
   rows.forEach(el=>ioS.observe(el));
 })();
 
-/* ═══════════════════════════════════════
-   VISUAL STORIES — Scroll-driven diagonal conveyor + doodle hover
-═══════════════════════════════════════ */
-(function(){
-'use strict';
-
-/* ── Photo card canvas art ── */
-const PH_PALETTES=[
-  {bg:'#1a0f00',hue:28},  // 2 TONS — warm amber
-  {bg:'#0a0f1a',hue:220}, // ADAMIANI — deep blue
-  {bg:'#0f1a0a',hue:85},  // LA FARINA — olive green
-  {bg:'#1a0a12',hue:330}, // STRADA — burgundy
-  {bg:'#0a1a0a',hue:140}, // SPAR — forest
-  {bg:'#100a1a',hue:270}, // NABERAULI — violet
-  {bg:'#1a1200',hue:45},  // SEVSAMORA — gold
-  {bg:'#001a18',hue:175}, // MIVINO — teal
-  {bg:'#1a0808',hue:355}, // MERDINI — crimson
-];
-function drawPhCanvas(id,pal){
-  const c=document.getElementById(id);if(!c)return;
-  function paint(){
-    c.width=c.offsetWidth||240;c.height=c.offsetHeight||320;
-    const ctx=c.getContext('2d'),w=c.width,h=c.height;
-    ctx.fillStyle=pal.bg;ctx.fillRect(0,0,w,h);
-    for(let i=0;i<4;i++){
-      const rg=ctx.createRadialGradient(w*(0.2+i*0.22),h*(0.15+Math.sin(i*1.5)*0.3),0,w*(0.2+i*0.22),h*(0.15+Math.sin(i*1.5)*0.3),w*0.4);
-      rg.addColorStop(0,`hsla(${BV(pal.hue)+i*10},70%,50%,0.55)`);
-      rg.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=rg;ctx.fillRect(0,0,w,h);
-    }
-    // grain texture
-    for(let j=0;j<5;j++){
-      ctx.beginPath();
-      for(let x=0;x<=w;x+=2){
-        const y=h/2+Math.sin((x*0.03)+(j*1.3)+(id.charCodeAt(2)*0.5))*(25+j*14)*Math.sin(x/w*Math.PI);
-        x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
-      }
-      ctx.strokeStyle=`hsla(${BV(pal.hue)+j*4},80%,65%,0.22)`;
-      ctx.lineWidth=1.5;ctx.stroke();
-    }
-    // "photo paper" noise — fast random dots
-    const nc=document.createElement('canvas');nc.width=w;nc.height=h;
-    const nctx=nc.getContext('2d');
-    const id2=nctx.createImageData(w,h);
-    const d=id2.data;
-    for(let p=0;p<d.length;p+=4){d[p]=d[p+1]=d[p+2]=Math.random()*255;d[p+3]=16;}
-    nctx.putImageData(id2,0,0);
-    ctx.drawImage(nc,0,0);
-  }
-  paint();
-  new ResizeObserver(paint).observe(c);
-}
-PH_PALETTES.forEach((pal,i)=>{ pal.bg=`hsl(${BV(pal.hue)} 45% 6%)`; drawPhCanvas('ph'+(i+1),pal); });
-
-/* ── Apply static tilts ── */
-document.querySelectorAll('.ph-card[data-tilt]').forEach(card=>{
-  const t=parseFloat(card.dataset.tilt||0);
-  card.style.transform=`rotate(${t}deg)`;
-});
-
-/* ── Scroll-driven conveyor ── */
-const section=document.getElementById('photoSection');
-const spacer=document.getElementById('photoSpacer');
-const rail=document.getElementById('phRail');
-const hint=document.getElementById('phScrollHint');
-if(!section||!spacer||!rail)return;
-
-// Scroll-driven conveyor:
-// The spacer controls total scroll travel; we compute it from the rail's actual width
-// so there's no dead blank space — the section is exactly as tall as needed to traverse all cards.
-
-let rafRunning=false;
-let currentX=0,targetX=0;
-let TOTAL_SCROLL=0;
-
-function startOffset(){return window.innerWidth*0.78;}
-function getMaxTravel(){
-  // start with first card entering at upper-right, finish with last card leaving lower-left
-  return startOffset()+rail.scrollWidth-window.innerWidth*0.06;
-}
-function computeTotalScroll(){
-  // 1px of scroll per px of travel keeps the motion natural; no extra dead space
-  TOTAL_SCROLL=getMaxTravel();
-  spacer.style.height=TOTAL_SCROLL+'px';
-}
-
-function update(){
-  rafRunning=false;
-  currentX+=(targetX-currentX)*0.1;
-  if(Math.abs(targetX-currentX)>0.5){
-    rafRunning=true;
-    requestAnimationFrame(update);
-  }
-  rail.style.transform=`rotate(-13deg) translate(${startOffset()-currentX}px,0px)`;
-}
-
-function onScroll(){
-  const rect=section.getBoundingClientRect();
-  const scrolled=-rect.top;
-  const progress=Math.max(0,Math.min(1,scrolled/TOTAL_SCROLL));
-  targetX=progress*getMaxTravel();
-  if(progress>0.05)hint&&hint.classList.add('hidden');
-  else hint&&hint.classList.remove('hidden');
-  if(!rafRunning){rafRunning=true;requestAnimationFrame(update);}
-}
-
-// Compute once fonts/images loaded so rail.scrollWidth is accurate
-window.addEventListener('load',()=>{computeTotalScroll();onScroll();});
-computeTotalScroll();
-window.addEventListener('scroll',onScroll,{passive:true});
-window.addEventListener('resize',()=>{computeTotalScroll();onScroll();},{passive:true});
-onScroll();
-
-/* ── Doodle hover animations ── */
-document.querySelectorAll('.ph-card').forEach(card=>{
-  let doodleTO=null;
-  card.addEventListener('mouseenter',()=>{
-    clearTimeout(doodleTO);
-    // reset all dash offsets first
-    card.querySelectorAll('.ph-doodle path,.ph-doodle circle,.ph-doodle line,.ph-doodle polyline').forEach(el=>{
-      el.style.transition='none';
-      const len=el.style.getPropertyValue('--dlen')||'400';
-      el.style.strokeDashoffset=len;
-    });
-    // trigger reflow so transition starts fresh
-    void card.offsetWidth;
-    // stagger each path
-    card.querySelectorAll('.ph-doodle path,.ph-doodle circle,.ph-doodle line,.ph-doodle polyline').forEach((el,i)=>{
-      const len=parseFloat(el.style.getPropertyValue('--dlen')||400);
-      const dur=Math.max(0.4,len/600);
-      const delay=i*0.12;
-      el.style.transition=`stroke-dashoffset ${dur}s cubic-bezier(.4,0,.2,1) ${delay}s`;
-      // micro delay to let transition register
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        el.style.strokeDashoffset='0';
-      }));
-    });
-    card.classList.add('doodling');
-  });
-  card.addEventListener('mouseleave',()=>{
-    // fade doodle back out after short pause
-    doodleTO=setTimeout(()=>{
-      card.querySelectorAll('.ph-doodle path,.ph-doodle circle,.ph-doodle line,.ph-doodle polyline').forEach(el=>{
-        const len=el.style.getPropertyValue('--dlen')||'400';
-        el.style.transition='stroke-dashoffset 0.3s ease';
-        el.style.strokeDashoffset=len;
-      });
-      card.classList.remove('doodling');
-    },200);
-  });
-});
-
-})();
-
 /* ═══════════════════════════════════════════════════════════
-   PARTNERS COLLAGE
-   12 logo cards scattered around the headline at three depths.
-   Mouse + scroll parallax (deeper = more movement), staggered reveal,
-   Chapter-03 style neon hover. Logos come from LOOPER_CONFIG.partners
-   (images/partners/01 … 12) or from the "Partner logos" uploader.
+   PARTNERS — "Trusted by Georgia's leading ___"
+   The last word of the headline cycles through industries. In the logo wall the matching
+   partners are marked (a blue line drawn over the cell, a small lift); every logo stays on show.
+   Each tab's bar fills while its industry is on; click a tab or hover a logo to pick one.
+   Hovering a logo or the tabs pauses the cycle; reduced motion: no auto-advance.
+   Same visual language as Selected Projects / Visual Stories: every logo is on show until you point
+   at one, then the rest sleep as a pixel mosaic with scanlines. A waking logo tears (glitch) into
+   focus while its caption scrambles in (all of it kept calm and slow), hovered logos split
+   into RGB under a light that follows the cursor, a blue cursor glow with a smoky trail drifts
+   behind the wall, and a tick ruler with a gliding marker counts the industries.
+   Logos come from LOOPER_CONFIG.partners (images/partners/01 … 12) or the "Partner logos"
+   uploader (open the page with #edit).
 ═══════════════════════════════════════════════════════════ */
 (function(){
   const section = document.getElementById('partners');
-  const stage = document.getElementById('ptStage');
-  if(!section || !stage) return;
+  const grid = document.getElementById('ptStage');
+  const wordBox = document.getElementById('ptWord');
+  const tabsBox = document.getElementById('ptTabs');
+  const heading = document.getElementById('ptHeading');
+  if(!section || !grid || !wordBox || !tabsBox) return;
 
-  // caption, x%, y%, width@1440, depth(0 back … 2 front), tilt°
+  /* the 12 logos, in the order of images/partners/01 … 12 (caption under each) */
   const DATA = [
-    ['#1 Bank in Georgia',                          2,   9,  205, 1, -1.5],
-    ['#1 Transportation Company in Georgia',       15.5,15,  195, 0,  1.0],
-    ['Most Trusted Insurance Company in Georgia',   2,  40,  225, 2,  1.2],
-    ['#2 Private University in Georgia',           16.5,50,  200, 1, -1.0],
-    ['#3 Auto Parts Distributor in Georgia',        7,  72,  195, 0,  0.8],
-    ['#4 Oil Importer in Georgia',                 70.5, 8,  205, 1,  1.5],
-    ['Tbilisi’s hub for dining and work',     84,  17,  195, 0, -1.0],
-    ['Trusted leader in International Retail',     71,  39,  225, 2, -1.2],
-    ['Highest Ranked Real Estate in Georgia',      84,  50,  200, 1,  1.0],
-    ['Top-Ranked Public School in Georgia',        78,  72,  195, 0, -0.8],
-    ['#1 Sales and Marketing Consulting',          25,  75,  210, 2,  1.0],
-    ['Leading Global Pizza Delivery Brand',        56,  76,  205, 1, -1.0],
+    '#1 Bank in Georgia',
+    '#1 Transportation Company in Georgia',
+    'Most Trusted Insurance Company in Georgia',
+    '#2 Private University in Georgia',
+    '#3 Auto Parts Distributor in Georgia',
+    '#4 Oil Importer in Georgia',
+    'Tbilisi’s hub for dining and work',
+    'Trusted leader in International Retail',
+    'Highest Ranked Real Estate in Georgia',
+    'Top-Ranked Public School in Georgia',
+    '#1 Sales and Marketing Consulting',
+    'Leading Global Pizza Delivery Brand',
   ];
-  const BLUR=[1.6,0,0], OP=[.6,.92,1], Z=[1,2,3], PAR=[.5,1,1.6];
-  const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  /* word at the end of the headline · tab label · logos it lights up (positions in DATA, from 0) */
+  const INDUSTRIES = [
+    {word:'banks',          tab:'Banking',     logos:[0]},
+    {word:'universities',   tab:'Education',   logos:[3, 9]},
+    {word:'retailers',      tab:'Retail',      logos:[7, 4]},
+    {word:'restaurants',    tab:'Dining',      logos:[11, 6]},
+    {word:'insurers',       tab:'Insurance',   logos:[2]},
+    {word:'developers',     tab:'Real estate', logos:[8]},
+    {word:'carriers',       tab:'Transport',   logos:[1]},
+    {word:'fuel importers', tab:'Energy',      logos:[5]},
+    {word:'consultancies',  tab:'Consulting',  logos:[10]},
+  ];
+  const DWELL = 4200;                         // ms each industry stays on
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pad = n => String(n).padStart(2,'0');
+
+  /* screen readers hear the whole sentence once instead of a word that keeps changing */
+  if(heading){
+    const w = INDUSTRIES.map(x=>x.word);
+    heading.setAttribute('aria-label', "Trusted by Georgia's leading " + w.slice(0,-1).join(', ') + ' and ' + w[w.length-1]);
+  }
 
   /* saved uploads (per browser) */
   let saved = {};
   try{ saved = JSON.parse(localStorage.getItem('looper_logos')||'{}') || {}; }catch(e){}
 
-  /* build tiles */
-  const tiles = DATA.map((d,i)=>{
-    const tile = document.createElement('div');
-    tile.className = 'pt-tile';
-    tile.style.setProperty('--x', d[1]); tile.style.setProperty('--y', d[2]); tile.style.setProperty('--w', d[3]);
-    tile.style.setProperty('--z', Z[d[4]]);
-    tile.style.setProperty('--r', d[5]+'deg');
-    tile.style.setProperty('--blur', BLUR[d[4]]+'px');
-    tile.style.setProperty('--op', OP[d[4]]);
-    tile.style.setProperty('--d', (i*0.06).toFixed(2)+'s');
-    const card = document.createElement('div'); card.className='pt-card';
-    const logo = document.createElement('div'); logo.className='pt-logo';
-    const cap  = document.createElement('div'); cap.className='pt-cap'; cap.textContent = d[0];
-    card.appendChild(logo); card.appendChild(cap); tile.appendChild(card); stage.appendChild(tile);
-    tile._logo = logo; tile._depth = d[4]; tile._i = i;
-    setLogo(tile, null);
-    return tile;
+  /* ── logo wall ── */
+  const industryOf = [];
+  INDUSTRIES.forEach((ind,k)=>ind.logos.forEach(i=>{ industryOf[i]=k; }));
+  const cells = DATA.map((cap,i)=>{
+    const li = document.createElement('li');
+    li.className = 'pt-cell';
+    li.style.setProperty('--i', i);
+    li.innerHTML = '<span class="pt-idx" aria-hidden="true"></span><div class="pt-logo"></div><p class="pt-cap"></p>';
+    li.querySelector('.pt-idx').textContent = pad(i+1);
+    li.querySelector('.pt-cap').textContent = cap;
+    li._logo = li.querySelector('.pt-logo'); li._i = i;
+    grid.appendChild(li);
+    setLogo(li, null);
+    return li;
   });
 
-  function setLogo(tile, url){
-    tile._logo.innerHTML = '';
+  function setLogo(cell, url){
+    cell._logo.innerHTML = '';
     if(url){
-      const im = new Image(); im.alt = DATA[tile._i][0]; im.decoding='async';
-      im.onerror = () => setLogo(tile,null);
-      im.src = url; tile._logo.appendChild(im);
+      const wrap = document.createElement('span'); wrap.className = 'pt-lw';
+      const im = new Image(); im.alt = ''; im.decoding = 'async';   // the caption below already describes it
+      im.onerror = () => setLogo(cell, null);
+      im.onload = () => {
+        // low-res copy drawn without smoothing = the mosaic a sleeping logo shows (as on the side cards in Work)
+        const px = document.createElement('canvas'); px.className = 'pt-px'; px.setAttribute('aria-hidden','true');
+        const tw = 14, th = Math.max(4, Math.round(tw * im.naturalHeight / Math.max(1, im.naturalWidth)));
+        px.width = tw; px.height = th;
+        const c = px.getContext('2d'); c.imageSmoothingEnabled = true; c.drawImage(im, 0, 0, tw, th);
+        wrap.appendChild(px);
+      };
+      im.src = url; wrap.appendChild(im); cell._logo.appendChild(wrap);
     } else {
-      const ph = document.createElement('span'); ph.className='pt-ph'; ph.textContent = 'Logo '+String(tile._i+1).padStart(2,'0');
-      tile._logo.appendChild(ph);
+      const ph = document.createElement('span'); ph.className = 'pt-ph'; ph.textContent = 'Logo ' + pad(cell._i+1);
+      cell._logo.appendChild(ph);
     }
   }
-  window._setPartnerLogo = (i,url)=>{ if(tiles[i]) setLogo(tiles[i],url); };
+  window._setPartnerLogo = (i,url)=>{ if(cells[i]) setLogo(cells[i],url); };
 
   /* logo source: browser upload first, then files from js/config.js (path with or without extension) */
-  tiles.forEach((t,i)=>{ if(saved[i]) setLogo(t,saved[i]); });
+  cells.forEach((c,i)=>{ if(saved[i]) setLogo(c,saved[i]); });
   const EXTS = ['png','svg','jpg','jpeg','webp'];
   function probe(base, done){
     const list = /\.[a-z0-9]{2,4}$/i.test(base) ? [base] : EXTS.map(e=>base+'.'+e);
@@ -1071,42 +953,195 @@ document.querySelectorAll('.ph-card').forEach(card=>{
     })(0);
   }
   const cfgLogos = (window.LOOPER_CONFIG && window.LOOPER_CONFIG.partners) || [];
-  cfgLogos.slice(0,DATA.length).forEach((base,i)=>{ if(base) probe(base, url=>{ if(url){ tiles[i]._cfg = url; setLogo(tiles[i],url); } }); });
+  cfgLogos.slice(0,DATA.length).forEach((base,i)=>{ if(base && !saved[i]) probe(base, url=>{ if(url){ cells[i]._cfg = url; setLogo(cells[i],url); } }); });
 
-  /* reveal */
-  const io = new IntersectionObserver(es=>{ es.forEach(e=>{ section.classList.toggle('pt-section-in', e.isIntersecting || section.classList.contains('pt-section-in')); }); },{threshold:.2});
-  io.observe(section);
+  /* ── tabs ── */
+  const tabs = INDUSTRIES.map((ind,k)=>{
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pt-tab'; b.setAttribute('aria-pressed','false');
+    b.innerHTML = '<span></span><i class="pt-tab-bar" aria-hidden="true"></i>';
+    b.querySelector('span').textContent = ind.tab;
+    b.addEventListener('click', ()=>select(k));
+    tabsBox.appendChild(b);
+    return b;
+  });
 
-  /* parallax + accent hue (same mouse→hue map as Chapter 03) */
-  let mx=0,my=0,tmx=0,tmy=0,vis=false,raf=0, hue=212;
-  new IntersectionObserver(es=>{ vis = es[0].isIntersecting; if(vis && !raf) raf=requestAnimationFrame(loop); },{threshold:0}).observe(section);
-  section.addEventListener('mousemove',e=>{
-    const r=section.getBoundingClientRect();
-    tmx=(e.clientX-r.left)/r.width-.5; tmy=(e.clientY-r.top)/r.height-.5;
-  },{passive:true});
-  section.addEventListener('mouseleave',()=>{tmx=0;tmy=0;});
-  const narrow = ()=>window.innerWidth<=820;
-  function loop(){
-    raf=0; if(!vis) return;
-    if(window.stackLive && !window.stackLive(section)){ raf=requestAnimationFrame(loop); return; }
-    mx=lerp(mx,tmx,.07); my=lerp(my,tmy,.07);
-    const r=section.getBoundingClientRect(), vh=window.innerHeight;
-    const t=clamp((r.top+r.height/2-vh/2)/vh,-1.2,1.2);
-    const nx=clamp(mx+.5,0,1);
-    hue=lerp(hue, nx<.5?lerp(212,240,nx*2):lerp(240,272,(nx-.5)*2), .08);
-    stage.style.setProperty('--accent', hue.toFixed(0));
-    if(!narrow()){
-      tiles.forEach(tile=>{
-        const f=PAR[tile._depth];
-        tile.style.setProperty('--px',(mx*34*f).toFixed(1)+'px');
-        tile.style.setProperty('--py',(my*22*f - t*70*f).toFixed(1)+'px');
-      });
-    }
-    raf=requestAnimationFrame(loop);
+  /* ── the rolling word: old letters leave upwards, new ones rise in, one after another ── */
+  let curW = null;
+  wordBox.textContent = '';                  // the plain word in the HTML is for no-JS; it rolls in on reveal
+  function wordEl(text){
+    const w = document.createElement('span'); w.className = 'pt-w';
+    [...text].forEach((ch,i)=>{ const c=document.createElement('i'); c.textContent = ch===' ' ? '\u00a0' : ch; c.style.setProperty('--i',i); w.appendChild(c); });
+    return w;
+  }
+  function showWord(text){
+    const w = wordEl(text);
+    wordBox.appendChild(w);
+    if(curW){ const old = curW; old.classList.remove('in'); old.classList.add('out'); setTimeout(()=>old.remove(), 900); }
+    curW = w;
+    if(reduce){ w.classList.add('in'); return; }
+    requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('in')));
   }
 
-  /* uploader */
-  const openBtn=document.getElementById('ptOpen'), modal=document.getElementById('logoManager'), grid=document.getElementById('lmGrid');
+  /* ── text scramble, same as the project titles in Work ── */
+  const SCR = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>#';
+  function scramble(el, text, dur){
+    if(!el) return;
+    cancelAnimationFrame(el._sr);
+    if(reduce){ el.textContent = text; return; }
+    const t0 = performance.now();
+    (function step(now){
+      const p = Math.min(1, (now-t0)/dur);
+      let out = '';
+      for(let k=0;k<text.length;k++) out += (text[k]===' ' || k < text.length*p) ? text[k] : SCR[Math.random()*SCR.length|0];
+      el.textContent = out;
+      if(p < 1) el._sr = requestAnimationFrame(step);
+    })(t0);
+  }
+  /* a logo waking up: short glitch tear, then sharp */
+  function wake(c, delay){
+    const cap = c.querySelector('.pt-cap'), idx = c.querySelector('.pt-idx');
+    setTimeout(()=>{
+      scramble(cap, DATA[c._i], 1000);
+      scramble(idx, pad(c._i+1), 600);
+      if(reduce) return;
+      c.classList.remove('tear'); void c.offsetWidth; c.classList.add('tear');
+    }, delay);
+  }
+
+  /* ── tick ruler (Work's counter): 4 ticks per industry, the marker glides to the current one ── */
+  const TICK_PITCH = 7, TICKS_PER = 4;
+  const ptTicks = document.getElementById('ptTicks'), ptMarker = document.getElementById('ptMarker');
+  const ptCur = document.getElementById('ptCur'), ptTotal = document.getElementById('ptTotal');
+  if(ptTotal) ptTotal.textContent = pad(INDUSTRIES.length);
+  if(ptTicks && ptMarker){
+    for(let k=0;k<=(INDUSTRIES.length-1)*TICKS_PER;k++){
+      const t = document.createElement('div');
+      t.className = 'wt-tick' + (k%TICKS_PER===0 ? ' major' : '');
+      t.addEventListener('click', ()=>select(Math.round(k/TICKS_PER)));
+      ptTicks.insertBefore(t, ptMarker);
+    }
+  }
+
+  /* ── pick an industry ── */
+  let cur = -1, elapsed = 0;
+  function select(k){
+    elapsed = 0;
+    if(k === cur) return;
+    cur = k;
+    showWord(INDUSTRIES[k].word);
+    tabs.forEach((t,j)=>{ t.setAttribute('aria-pressed', String(j===k)); t.style.setProperty('--p', 0); });
+    const on = new Set(INDUSTRIES[k].logos);
+    let n = 0;
+    cells.forEach(c=>{
+      const was = c.classList.contains('on'), now = on.has(c._i);
+      c.classList.toggle('on', now);
+      if(now && !was) wake(c, 200 + n++ * 260);
+    });
+    if(ptCur) scramble(ptCur, pad(k+1), 500);
+    if(ptMarker) ptMarker.style.transform = `translateX(${k*TICKS_PER*TICK_PITCH - 6}px)`;
+    // phones: the tab row scrolls sideways, keep the active tab in view (without moving the page)
+    if(tabsBox.scrollWidth > tabsBox.clientWidth){
+      const t = tabs[k];
+      tabsBox.scrollTo({ left: t.offsetLeft - (tabsBox.clientWidth - t.offsetWidth)/2, behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }
+
+  /* ── timer: runs only while the section is on screen and not covered by the next page ── */
+  let raf = 0, last = 0, visible = false, paused = false, started = false;
+  function tick(now){
+    raf = 0;
+    if(!visible) return;
+    const dt = last ? Math.min(100, now-last) : 0; last = now;
+    const live = !window.stackLive || window.stackLive(section);
+    if(!paused && live && !reduce){
+      elapsed += dt;
+      if(elapsed >= DWELL) select((cur+1) % INDUSTRIES.length);
+    }
+    if(tabs[cur]) tabs[cur].style.setProperty('--p', reduce ? 1 : Math.min(1, elapsed/DWELL).toFixed(4));
+    raf = requestAnimationFrame(tick);
+  }
+  new IntersectionObserver(es=>{
+    visible = es[0].isIntersecting;
+    if(visible){
+      if(!started){ started = true; grid.classList.add('in'); select(0); }
+      last = 0; if(!raf) raf = requestAnimationFrame(tick);
+    }
+  },{threshold:.2}).observe(section);
+
+  /* hovering a logo shows its industry and holds it; the tabs hold the cycle while pointed at or focused */
+  const hold = v => { paused = v; section.classList.toggle('pt-paused', v); if(!v) elapsed = 0; };
+  // only real pointer movement counts: Chrome also fires hover events while the page scrolls under a resting mouse
+  cells.forEach(c=>{
+    c.addEventListener('pointermove', e=>{
+      if(e.pointerType !== 'mouse') return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      if(!e.movementX && !e.movementY) return;
+      if(!paused) hold(true);
+      if(!c.classList.contains('hov')){
+        cells.forEach(o=>o.classList.toggle('hov', o === c));
+        grid.classList.add('hovering');
+        // its industry takes the headline; if it already has it, the logo still tears awake
+        if(industryOf[c._i] !== cur) select(industryOf[c._i]);
+        else if(!reduce){ c.classList.remove('tear'); void c.offsetWidth; c.classList.add('tear'); }
+      }
+    });
+    c.addEventListener('pointerleave', ()=>{ c.classList.remove('hov'); if(paused) hold(false); });
+  });
+  /* ── cursor glow + smoky trail behind the wall (Work's cursor light, in brand blue) ── */
+  const light = document.createElement('canvas');
+  light.className = 'pt-light'; light.setAttribute('aria-hidden','true');
+  section.insertBefore(light, section.firstChild);
+  const lc = light.getContext('2d');
+  const trail = []; let lx = -9999, ly = -9999, lastTX = 0, lastTY = 0, inside = false, lraf = 0, lt = 0, LW = 0, LH = 0;
+  function lsize(){ const d = Math.min(2, window.devicePixelRatio||1); LW = section.offsetWidth; LH = section.offsetHeight; light.width = LW*d; light.height = LH*d; lc.setTransform(d,0,0,d,0,0); }
+  function blob(x, y, rad, a){
+    const g = lc.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, `rgba(31,115,255,${a})`); g.addColorStop(1, 'rgba(31,115,255,0)');
+    lc.fillStyle = g; lc.fillRect(x-rad, y-rad, rad*2, rad*2);
+  }
+  function ldraw(now){
+    lraf = 0;
+    const dt = lt ? Math.min(0.05, (now-lt)/1000) : 0.016; lt = now;
+    lc.clearRect(0, 0, LW, LH);
+    for(let k=trail.length-1;k>=0;k--){
+      const p = trail[k];
+      p.life -= dt*0.5;
+      if(p.life <= 0){ trail.splice(k,1); continue; }
+      p.x += p.vx*dt*14; p.y += p.vy*dt*14;
+      blob(p.x, p.y, 60 + (1-p.life)*110, 0.07*p.life);
+    }
+    if(inside) blob(lx, ly, 150, 0.09);
+    if(inside || trail.length) lraf = requestAnimationFrame(ldraw); else lt = 0;
+  }
+  if(!reduce && window.matchMedia('(hover:hover) and (pointer:fine)').matches){
+    lsize();
+    window.addEventListener('resize', lsize, {passive:true});
+    if(window.ResizeObserver) new ResizeObserver(lsize).observe(section);
+    section.addEventListener('pointermove', e=>{
+      if(e.pointerType !== 'mouse') return;
+      const r = section.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if(Math.hypot(x-lastTX, y-lastTY) > 7){
+        trail.push({x, y, vx:(x-lastTX)*0.15, vy:(y-lastTY)*0.15, life:1});
+        if(trail.length > 30) trail.shift();
+        lastTX = x; lastTY = y;
+      }
+      lx = x; ly = y; inside = true;
+      if(!lraf) lraf = requestAnimationFrame(ldraw);
+    });
+    section.addEventListener('pointerleave', ()=>{ inside = false; });
+  }
+
+  grid.addEventListener('pointerleave', ()=>grid.classList.remove('hovering'));
+  tabsBox.addEventListener('mouseenter', ()=>hold(true));
+  tabsBox.addEventListener('mouseleave', ()=>hold(false));
+  tabsBox.addEventListener('focusin', ()=>hold(true));
+  tabsBox.addEventListener('focusout', ()=>hold(false));
+
+  /* ── uploader (#edit) ── */
+  const openBtn=document.getElementById('ptOpen'), modal=document.getElementById('logoManager'), lmGrid=document.getElementById('lmGrid');
   if(openBtn) openBtn.hidden = !EDIT_MODE;
   function fileToLogo(file, cb){
     if(/svg/.test(file.type)){ const fr=new FileReader(); fr.onload=e=>cb(e.target.result); fr.readAsDataURL(file); return; }
@@ -1124,26 +1159,42 @@ document.querySelectorAll('.ph-card').forEach(card=>{
     fr.readAsDataURL(file);
   }
   function buildGrid(){
-    grid.innerHTML='';
-    DATA.forEach((d,i)=>{
+    if(!lmGrid) return;
+    lmGrid.innerHTML='';
+    DATA.forEach((cap,i)=>{
       const lab=document.createElement('label'); lab.className='pm-card';
       const box=document.createElement('div');
-      box.style.cssText='width:100%;aspect-ratio:1;background:#0b141b;display:flex;align-items:center;justify-content:center;padding:12px';
-      const url = saved[i] || tiles[i]._cfg;
-      if(url){ const im=new Image(); im.src=url; im.style.cssText='max-width:100%;max-height:100%;object-fit:contain'; box.appendChild(im); }
-      else { box.innerHTML='<span style="font:800 .6rem Syne,sans-serif;color:#555;text-align:center">'+d[0]+'</span>'; }
+      box.style.cssText='width:100%;aspect-ratio:1;background:var(--tile-bg);display:flex;align-items:center;justify-content:center;padding:12px';
+      const url = saved[i] || cells[i]._cfg;
+      if(url){ const im=new Image(); im.src=url; im.alt=''; im.style.cssText='max-width:100%;max-height:100%;object-fit:contain'; box.appendChild(im); }
+      else { const t=document.createElement('span'); t.style.cssText='font:400 .7rem var(--font-m);color:var(--text-3);text-align:center'; t.textContent=cap; box.appendChild(t); }
       lab.appendChild(box);
-      const nm=document.createElement('div'); nm.className='pm-card-name'; nm.textContent='Logo '+String(i+1).padStart(2,'0'); lab.appendChild(nm);
+      const nm=document.createElement('div'); nm.className='pm-card-name'; nm.textContent='Logo '+pad(i+1); lab.appendChild(nm);
       const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
       inp.addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return;
-        fileToLogo(f,url=>{ saved[i]=url; try{localStorage.setItem('looper_logos',JSON.stringify(saved));}catch(err){} setLogo(tiles[i],url); buildGrid(); });
+        fileToLogo(f,url=>{ saved[i]=url; try{localStorage.setItem('looper_logos',JSON.stringify(saved));}catch(err){} setLogo(cells[i],url); buildGrid(); });
       });
-      lab.appendChild(inp); grid.appendChild(lab);
+      lab.appendChild(inp); lmGrid.appendChild(lab);
     });
   }
-  buildGrid();
   if(openBtn) openBtn.addEventListener('click',()=>{ buildGrid(); modal.classList.add('open'); });
   const cl=document.getElementById('lmClose'); if(cl) cl.addEventListener('click',()=>modal.classList.remove('open'));
+})();
+
+/* Editor dialogs (card images / partner logos): focus moves in on open, Esc closes and gives focus back */
+(function(){
+  const dialogs=['partnerManager','logoManager'].map(id=>document.getElementById(id)).filter(Boolean);
+  let opener=null;
+  dialogs.forEach(d=>new MutationObserver(()=>{
+    if(d.classList.contains('open')){
+      opener=document.activeElement;
+      const first=d.querySelector('.pm-close'); if(first) first.focus();
+    } else if(opener){ opener.focus(); opener=null; }
+  }).observe(d,{attributes:true,attributeFilter:['class']}));
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape') return;
+    dialogs.forEach(d=>d.classList.remove('open'));
+  });
 })();
 
 /* Team cards stagger */
@@ -1728,9 +1779,23 @@ document.addEventListener('keydown',e=>{
   // pages are stacked: only react while this page is the one actually on screen
   const topEl=document.elementFromPoint(window.innerWidth/2,window.innerHeight/2);
   if(!topEl||!SEC.contains(topEl))return;
-  if(e.key==='ArrowRight'||e.key==='ArrowDown')navigate(1);
-  if(e.key==='ArrowLeft'||e.key==='ArrowUp')navigate(-1);
+  // ←/→ step through projects; ↑/↓ are left to scroll the page as usual
+  if(e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if(e.key==='ArrowRight'){e.preventDefault();navigate(1);}
+  if(e.key==='ArrowLeft'){e.preventDefault();navigate(-1);}
 });
+
+/* ── The projects as text: the canvas can't be read or tabbed, so screen readers and keyboards get a list ── */
+const workList=document.getElementById('workList');
+if(workList){
+  PROJECTS.forEach((p,i)=>{
+    const li=document.createElement('li'), b=document.createElement('button');
+    b.type='button';
+    b.textContent=`${p.name} — ${p.type}, ${p.date}. ${p.desc}`;
+    b.addEventListener('click',()=>scrollToIdx(i));
+    li.appendChild(b); workList.appendChild(li);
+  });
+}
 
 /* ── Custom cursor ── */
 const wCursor=document.getElementById('workCursor');
@@ -1782,29 +1847,6 @@ function makeInfLoop(canvasId,color){
 makeInfLoop('infCanvas','rgba(0,102,255,1)');
 makeInfLoop('ctaCanvas','rgba(0,102,255,1)');
 
-/* Video thumbnails removed — gallery uses full-screen canvas backgrounds */
-
-/* Photo placeholders */
-const phHues=[160,210,30,260,10,140,190,50,300];
-function drawPH(id,hue){
-  hue=BV(hue);
-  const c=document.getElementById(id);if(!c)return;
-  const p=c.parentElement;c.width=p.offsetWidth||300;c.height=p.offsetHeight||375;
-  const ctx=c.getContext('2d'),w=c.width,h=c.height;
-  const gr=ctx.createLinearGradient(0,0,w,h);
-  gr.addColorStop(0,`hsl(${hue},40%,17%)`);gr.addColorStop(.5,`hsl(${hue+8},45%,12%)`);gr.addColorStop(1,`hsl(${hue-6},50%,8%)`);
-  ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);
-  for(let i=0;i<4;i++){const rg=ctx.createRadialGradient(w*(.2+i*.2),h*(.1+i*.22),0,w*(.2+i*.2),h*(.1+i*.22),w*.3);rg.addColorStop(0,`hsla(${hue+i*10},60%,55%,0.18)`);rg.addColorStop(1,`hsla(${hue+i*10},60%,55%,0)`);ctx.fillStyle=rg;ctx.fillRect(0,0,w,h)}
-  ctx.strokeStyle=`hsla(${hue},40%,70%,0.08)`;ctx.lineWidth=1;
-  for(let x=0;x<w;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
-  for(let y=0;y<h;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
-}
-for(let i=1;i<=9;i++) drawPH('ph'+i,phHues[i-1]);
-
-let rt;
-window.addEventListener('resize',()=>{
-  clearTimeout(rt);rt=setTimeout(()=>{for(let i=1;i<=6;i++) drawVT('vt'+i,i);for(let i=1;i<=9;i++) drawPH('ph'+i,phHues[i-1])},150);
-});
 
 /* ═══════════════════════════════════════════════════════════
    CARDS: pointer spotlight (branding + careers), 3D tilt (branding), optional photos
