@@ -939,7 +939,7 @@ html:not(.js) #loader{display:none}
 /* menu: the full link row only where it has room */
 @media(max-width:1024px){.nav-links{display:none}.nav-toggle{display:flex}nav{padding:14px var(--gutter)}}
 /* hero: one whole screen for the headline and card ring; the stats follow */
-.hero{height:100vh;height:100svh;min-height:560px}
+.hero{height:100vh;height:100svh;min-height:560px;touch-action:pan-y pinch-zoom}
 @media(min-width:701px){.stats-band{padding-top:88px}.statement-section{min-height:calc(100svh - 216px);padding-top:48px;padding-bottom:48px}}
 /* one section, one screen: short sections fill it, content centred */
 .team-section,.careers-section,.cta-section,.partners-section{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center}

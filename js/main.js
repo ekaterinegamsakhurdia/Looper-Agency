@@ -481,14 +481,23 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
 
   /* ── pointer ── */
   let mX=-9999, mY=-9999, mNX=0, mNY=0, mIn=false;
-  window.addEventListener('mousemove', e=>{
+  /* sliding the cursor (or a finger) sideways turns the ring with it: one hero width = DRAG_DEG */
+  const DRAG_DEG = 240;
+  let lastX = null, drag = 0;           // drag = degrees still to be turned (applied with a short glide)
+  window.addEventListener('pointermove', e=>{
     const r = hero.getBoundingClientRect();
     mX=e.clientX; mY=e.clientY;
     mIn = e.clientY>=r.top && e.clientY<=r.bottom && e.clientY>=0;
     mNX = clamp((e.clientX-r.left)/r.width,0,1);        // 0..1
     mNY = clamp((e.clientY-r.top)/r.height,0,1);
+    if(mIn && lastX!==null && collect<0.25) drag += (e.clientX-lastX)/r.width*DRAG_DEG;
+    lastX = mIn ? e.clientX : null;
   }, {passive:true});
-  document.addEventListener('mouseleave', ()=>{ mIn=false; });
+  const release = e=>{ if(e.pointerType!=='mouse'){ mIn=false; lastX=null; } };
+  window.addEventListener('pointerdown', e=>{ lastX=e.clientX; }, {passive:true});
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  document.addEventListener('mouseleave', ()=>{ mIn=false; lastX=null; });
 
   /* ── state ── */
   let spin = Math.random()*360;          // ring rotation, degrees
@@ -535,6 +544,8 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
     const tgtSpeed = (hovered>=0 ? 0.12 : 1) * (1-ce);
     speed = lerp(speed, tgtSpeed, clamp(dt*4,0,1));
     spin += SPIN_DEG_PER_S * speed * dt;                        // degrees per second
+    const turn = drag * clamp(dt*8,0,1);
+    spin += turn; drag -= turn;
 
     // mouse parallax on the whole ring (smoothed)
     const tx = mIn ? (mNX-.5) : 0, ty = mIn ? (mNY-.5) : 0;
