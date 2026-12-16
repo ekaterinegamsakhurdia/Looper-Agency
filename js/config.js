@@ -55,13 +55,6 @@ window.LOOPER_CONFIG = {
      address (e.g. http://127.0.0.1:5500/#edit) or set this to true. */
   showUploader: false,
 
-  /* 3 pictures for the Branding Work cards (optional). Without them the cards show
-     the animated identity boards. Best size: 1200 x 900 px, landscape. */
-  branding: [
-    'images/branding/01.jpg',
-    'images/branding/02.jpg',
-    'images/branding/03.jpg'
-  ],
 
   /* Photos for "Visual Stories We've Told" — a strip three photos high that slides sideways as you scroll.
      src   = the large copy, loaded only when a photo is opened (images/stories/NN.jpg, max 1800px)

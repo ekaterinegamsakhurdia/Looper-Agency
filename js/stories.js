@@ -7,7 +7,8 @@
    • Photos are drawn from small copies (thumb); the large copy loads only when a photo is opened
    • Click / tap a photo: it grows from its place to full screen, whole. Esc, Close or a click closes it
    • Hover (same language as the Partners wall and Selected Projects): while the cursor is over the
-     field the other photos sleep as a grey pixel mosaic with scanlines; the photo under the cursor
+     field the other photos sleep as a grey pixel mosaic with scanlines, barely near the cursor and
+     fully further away; the photo under the cursor
      tears gently into focus (glitch), splits slightly into RGB and carries a blue light that follows the
      cursor, and a blue glow with a smoky trail drifts behind the field
    • Keyboard: Tab into the section to get a list of photos to open
@@ -143,6 +144,7 @@ vec2 cover(vec2 uv, vec2 box, vec2 img) {
 const gridVertex = `#version 300 es
 in vec2 aPos;
 in vec2 aCenter;
+in vec2 aSize;
 in float aLayer;
 uniform vec2 uView;
 uniform vec2 uTile;
@@ -153,18 +155,22 @@ uniform float uHoverMix;
 uniform vec2 uHidden;
 out vec2 vUv;
 out vec2 vLocal;
+out vec2 vField;
+flat out vec2 vTile;
 flat out float vLayer;
 flat out float vHover;
 flat out float vHoverCell;
 flat out float vHidden;
 void main() {
-  vec2 local = (aPos - 0.5) * uTile;
+  vec2 local = (aPos - 0.5) * aSize;
+  vTile = aSize;
   vec2 p = (aCenter + local) * uScale;
   vec2 ndc = p / (uView * 0.5);
   ndc *= 1.0 + uBend * dot(ndc, ndc) * 0.5;
   gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
   vUv = aPos;
   vLocal = local;
+  vField = aCenter + local;
   vLayer = aLayer;
   vHoverCell = distance(aCenter, uHover) < 1.0 ? 1.0 : 0.0;
   vHover = vHoverCell * uHoverMix;
@@ -177,6 +183,8 @@ precision highp float;
 precision highp sampler2DArray;
 in vec2 vUv;
 in vec2 vLocal;
+in vec2 vField;
+flat in vec2 vTile;
 flat in float vLayer;
 flat in float vHover;
 flat in float vHoverCell;
@@ -189,6 +197,7 @@ uniform vec2 uSplit;
 uniform float uFade;
 uniform float uDim;
 uniform float uSleep;
+uniform vec2 uCursor;
 uniform vec2 uLight;
 uniform float uTear;
 uniform float uReady[${MAX}];
@@ -207,10 +216,10 @@ void main() {
   vec2 ga = texture(uImages, vec3(uv, vLayer)).ga;
   float b = texture(uImages, vec3(uv - split, vLayer)).b;
   vec3 col = vec3(r, ga.x, b);
-  /* sleeping photos: grey pixel mosaic + scanlines */
-  float sl = uSleep * (1.0 - vHover);
+  /* sleeping photos: grey pixel mosaic + scanlines, growing with the distance from the cursor */
+  float sl = uSleep * (1.0 - vHover) * smoothstep(0.7 * uTile.x, 3.92 * uTile.x, distance(vField, uCursor));
   if(sl > 0.001){
-    vec2 g = vec2(28.0, 35.0);
+    vec2 g = vTile * (28.0 / uTile.x);
     vec3 m = textureLod(uImages, vec3((floor(uv * g) + 0.5) / g, vLayer), 3.6).rgb;
     m = vec3(dot(m, vec3(0.299, 0.587, 0.114)));
     col = mix(col, m * 0.8, sl);
@@ -221,7 +230,7 @@ void main() {
   /* the hovered photo carries a blue light that follows the cursor */
   float ld = length(vLocal - uLight);
   col += vec3(0.12, 0.45, 1.0) * 0.11 * vHover * (1.0 - smoothstep(0.0, uTile.x * 0.8, ld));
-  vec2 q = abs(vLocal) - (uTile * 0.5 - uRadius);
+  vec2 q = abs(vLocal) - (vTile * 0.5 - uRadius);
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
   float a = clamp(0.5 - d * uPx, 0.0, 1.0) * uReady[int(vLayer + 0.5)] * uFade * (1.0 - vHidden);
   a *= 1.0 - tearing * (1.0 - inBand) * 0.3 * step(0.5, float(ph));   // outside the torn band the photo flickers
@@ -302,11 +311,10 @@ function setOpenUI(index){
   ui.info.classList.toggle('on', on);
   if(on){
     const it = photos[index];
-    const count = String(index + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
-    // no title: the big title line stays hidden and the counter sits in the small caption line
+    // no title: the big title line stays hidden
     ui.title.textContent = it.title || '';
     ui.title.parentElement.hidden = !it.title;
-    ui.caption.textContent = it.caption ? it.caption : count;
+    ui.caption.textContent = it.caption || '';
     if(keyOpener) ui.close.focus({ preventScroll: true });
   } else if(keyOpener){
     keyOpener.focus({ preventScroll: true });
@@ -381,17 +389,17 @@ function start(){
   gl.enableVertexAttribArray(aPos);
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
   const instanceBuffer = gl.createBuffer();
-  let instances = new Float32Array(3 * 512);
+  let instances = new Float32Array(5 * MAX);
   gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, instances.byteLength, gl.DYNAMIC_DRAW);
   const aCenter = gl.getAttribLocation(grid.program, 'aCenter');
   const aLayer = gl.getAttribLocation(grid.program, 'aLayer');
-  gl.enableVertexAttribArray(aCenter);
-  gl.vertexAttribPointer(aCenter, 2, gl.FLOAT, false, 12, 0);
-  gl.vertexAttribDivisor(aCenter, 1);
-  gl.enableVertexAttribArray(aLayer);
-  gl.vertexAttribPointer(aLayer, 1, gl.FLOAT, false, 12, 8);
-  gl.vertexAttribDivisor(aLayer, 1);
+  const aSize = gl.getAttribLocation(grid.program, 'aSize');
+  [[aCenter, 2, 0], [aSize, 2, 8], [aLayer, 1, 16]].forEach(([loc, len, offset]) => {
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, len, gl.FLOAT, false, 20, offset);
+    gl.vertexAttribDivisor(loc, 1);
+  });
 
   const focusVao = gl.createVertexArray();
   gl.bindVertexArray(focusVao);
@@ -415,6 +423,7 @@ function start(){
   const ctx = crop.getContext('2d');
   const ready = new Float32Array(MAX);
   const loadedAt = new Float32Array(MAX).fill(-1);
+  const ratios = new Float32Array(n).fill(0.8);   // width / height of each poster, 4:5 until it loads
   let mipsDirty = false;                    // mipmaps are rebuilt once per frame at most, not once per photo
   const images = photos.map((item, i) => {
     const img = new Image();
@@ -423,10 +432,10 @@ function start(){
     img.decoding = 'async';
     img.onload = () => {
       if(gl.isContextLost()) return;
-      const s = Math.max(LAYER.w / img.naturalWidth, LAYER.h / img.naturalHeight);
-      const w = img.naturalWidth * s, h = img.naturalHeight * s;
       ctx.clearRect(0, 0, LAYER.w, LAYER.h);
-      ctx.drawImage(img, (LAYER.w - w) / 2, (LAYER.h - h) / 2, w, h);
+      ctx.drawImage(img, 0, 0, LAYER.w, LAYER.h);
+      ratios[i] = img.naturalWidth / img.naturalHeight;
+      relayout();
       try{
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, array);
@@ -471,23 +480,39 @@ function start(){
   const cam = { x: 0, y: 0, vx: 0, vy: 0, speed: 0, dirX: 0, dirY: 0, scale: 1 };
   const pointer = { x: 0, y: 0, inside: false, mouse: false };
   const hover = { x: 1e9, y: 1e9, mix: 0 };
-  let sleep = 0, tearAt = -1, tear = 0, light = { x: 0, y: 0 };
+  let sleep = 0, tearAt = -1, tear = 0, light = { x: 0, y: 0 }, cursor = { x: 0, y: 0 };
   const opened = { index: -1, x: 1e9, y: 1e9, from: { x: 0, y: 0, w: 0, h: 0 }, t: 0, target: 0 };
   let drag = null;
   let view = { w: 1, h: 1, dpr: 1 };
 
-  /* the strip: ROWS photos per column (odd columns sit half a row lower), sized to the screen height */
-  const COLS = Math.ceil(n / ROWS);
+  /* the strip: ROWS justified rows of whole posters under the heading. Each row has its own height (so some
+     posters are bigger, some smaller) and all rows start and end flush. */
+  const HEIGHTS = [1.15, 0.85, 1];
+  const header = section.querySelector('.photo-header');
+  let tiles = [], stripW = 0, ref = { w: 200, h: 250 };
   const layout = () => {
-    const gap = view.w < 640 ? 14 : S.gap;
-    const th = Math.max(180, Math.min(S.tile * 1.25, (view.h * 1.04 - gap * (ROWS - 0.5)) / (ROWS + 0.5)));
-    const tw = th / 1.25;
-    return { tw, th, px: tw + gap, py: th + gap };
-  };
-  const layerAt = (c, r) => (c < 0 || c >= COLS || r < 0 || r >= ROWS || c * ROWS + r >= n) ? -1 : c * ROWS + r;
-  const cellCenter = (c, r) => {
-    const { px, py } = layout();
-    return { x: c * px, y: r * py + (mod(c, 2) === 1 ? py / 2 : 0) };
+    const gap = view.w < 640 ? 8 : 10;
+    const top = header.offsetTop + header.offsetHeight + 20, bottom = view.h - 64;
+    const unit = Math.max(60, (bottom - top - gap * (ROWS - 1)) / HEIGHTS.reduce((a, b) => a + b, 0));
+    ref = { w: unit * 0.8, h: unit };
+    const rows = HEIGHTS.map(k => ({ h: unit * k, w: 0, list: [] }));
+    for(let i = 0; i < n; i++){                       // next poster goes to the shortest row
+      const row = rows.reduce((a, b) => (b.w < a.w ? b : a));
+      row.list.push(i); row.w += row.h * ratios[i] + gap;
+    }
+    stripW = Math.max(...rows.map(r => r.w)) - gap;
+    let y = top;
+    rows.forEach(r => {
+      const used = r.list.reduce((a, i) => a + r.h * ratios[i], 0);
+      const space = r.list.length > 1 ? (stripW - used) / (r.list.length - 1) : 0;
+      let x = 0;
+      r.list.forEach(i => {
+        const w = r.h * ratios[i];
+        tiles[i] = { i, x: x + w / 2, y: y + r.h / 2, w, h: r.h };
+        x += w + space;
+      });
+      y += r.h + gap;
+    });
   };
   const bendNow = () => S.bend * 0.45 * Math.min(1, cam.speed / 2600);
   // Screen point (from the middle, y down) to the field, undoing the lens by a few rounds of guessing.
@@ -501,29 +526,27 @@ function start(){
     }
     return { x: qx / cam.scale + cam.x, y: qy / cam.scale + cam.y };
   };
-  const cellAt = (fx, fy) => {
-    const { tw, th, px, py } = layout();
-    const c = Math.round(fx / px);
-    const r = Math.round((fy - (mod(c, 2) === 1 ? py / 2 : 0)) / py);
-    const center = cellCenter(c, r);
-    if(layerAt(c, r) < 0) return null;
-    return Math.abs(fx - center.x) <= tw / 2 && Math.abs(fy - center.y) <= th / 2 ? { c, r, x: center.x, y: center.y } : null;
-  };
+  const cellAt = (fx, fy) => tiles.find(t => Math.abs(fx - t.x) <= t.w / 2 && Math.abs(fy - t.y) <= t.h / 2) || null;
 
   /* pinning: the section sticks inside a tall wrapper; scrolling through the wrapper slides the strip */
   const wrap = section.parentElement && section.parentElement.classList.contains('vs-wrap') ? section.parentElement : null;
   const anchor = document.getElementById('vsAnchor');
   const strip = { x0: 0, travel: 0, target: 0, placed: false };
   const measure = () => {
-    const { tw, py, px } = layout();
+    layout();
     const w = view.w;
-    const startAt = w < 640 ? 0.5 : 0.46;             // the first photo starts right of the heading
-    strip.x0 = w / 2 - startAt * w + tw / 2;
-    const x1 = (COLS - 1) * px + tw / 2 + w / 2 - (1 - (w < 640 ? 0.05 : 0.06)) * w;
-    strip.travel = Math.max(0, x1 - strip.x0);
-    cam.y = ((ROWS - 1) * py + py / 2) / 2;
+    const edge = header.offsetLeft;                   // same left margin as the heading
+    strip.x0 = w / 2 - edge;
+    strip.travel = Math.max(0, stripW + 2 * edge - w);
+    cam.y = view.h / 2;
     if(wrap) wrap.style.height = (section.offsetHeight + strip.travel) + 'px';
   };
+  let relayoutQueued = false;
+  function relayout(){
+    if(relayoutQueued) return;
+    relayoutQueued = true;
+    requestAnimationFrame(() => { relayoutQueued = false; measure(); aim(); wake(); });
+  }
   const progress = () => {
     if(!wrap || !anchor || strip.travel <= 0) return 0;
     const top = anchor.getBoundingClientRect().top + window.scrollY;
@@ -544,7 +567,7 @@ function start(){
   ro.observe(el);
 
   const draw = now => {
-    const { tw, th, px, py } = layout();
+    const { w: tw, h: th } = ref;
     gl.viewport(0, 0, el.width, el.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -552,22 +575,13 @@ function start(){
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     if(mipsDirty){ gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, array); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); mipsDirty = false; }
-    const halfW = view.w / 2 / cam.scale;
-    const c0 = Math.max(0, Math.floor((cam.x - halfW) / px) - 1), c1 = Math.min(COLS - 1, Math.ceil((cam.x + halfW) / px) + 1);
-    const count = Math.max(1, (c1 - c0 + 1) * ROWS);
-    if(count * 3 > instances.length){
-      instances = new Float32Array(count * 3 * 2);
-      gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, instances.byteLength, gl.DYNAMIC_DRAW);
-    }
     let k = 0;
-    for(let c = c0; c <= c1; c++) for(let r = 0; r < ROWS; r++){
-      const layer = layerAt(c, r);
-      if(layer < 0) continue;
-      const center = cellCenter(c, r);
-      instances[k++] = center.x - cam.x;
-      instances[k++] = center.y - cam.y;
-      instances[k++] = layer;
+    for(const t of tiles){
+      instances[k++] = t.x - cam.x;
+      instances[k++] = t.y - cam.y;
+      instances[k++] = t.w;
+      instances[k++] = t.h;
+      instances[k++] = t.i;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, instances, 0, k);
@@ -590,6 +604,7 @@ function start(){
     gl.uniform1f(grid.u('uFade'), 1 - 0.94 * o);
     gl.uniform1f(grid.u('uDim'), pointer.inside && !drag ? 0.22 : 0.12);
     gl.uniform1f(grid.u('uSleep'), sleep);
+    gl.uniform2f(grid.u('uCursor'), cursor.x - cam.x, cursor.y - cam.y);
     gl.uniform2f(grid.u('uLight'), light.x, light.y);
     gl.uniform1f(grid.u('uTear'), tear);
     gl.uniform1fv(grid.u('uReady'), ready);
@@ -597,7 +612,7 @@ function start(){
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, array);
     gl.bindVertexArray(gridVao);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, plane.length / 2, k / 3);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, plane.length / 2, k / 5);
 
     if(opened.t > 0 && fullFor === opened.index){
       const f = opened.from;
@@ -645,6 +660,7 @@ function start(){
     } else hover.mix += (1 - hover.mix) * (1 - Math.exp(-dt * 4));
     tear = tearAt < 0 ? 0 : Math.min(1, (now - tearAt) / 840);
     light.x = at.x - hover.x; light.y = at.y - hover.y;
+    cursor.x = at.x; cursor.y = at.y;
     const sleepGoal = pointer.inside && !drag && opened.target === 0 && pointer.mouse ? 1 : 0;
     sleep += (sleepGoal - sleep) * (1 - Math.exp(-dt * 3));
     el.style.cursor = opened.target === 1 ? 'zoom-out' : cell ? 'pointer' : 'default';
@@ -675,13 +691,11 @@ function start(){
   io.observe(host);
   document.addEventListener('visibilitychange', wake);
 
-  const openCell = (c, r) => {
-    const center = cellCenter(c, r);
-    const { tw, th } = layout();
-    const index = layerAt(c, r);
+  const openCell = index => {
+    const t = tiles[index];
     uploadFull(index);
     if(fullFor !== index) return;           // that photo hasn't loaded yet
-    Object.assign(opened, { index, x: center.x, y: center.y, target: 1, from: { x: (center.x - cam.x) * cam.scale, y: (center.y - cam.y) * cam.scale, w: tw * cam.scale, h: th * cam.scale } });
+    Object.assign(opened, { index, x: t.x, y: t.y, target: 1, from: { x: (t.x - cam.x) * cam.scale, y: (t.y - cam.y) * cam.scale, w: t.w * cam.scale, h: t.h * cam.scale } });
     scrollSinceOpen = 0;
     hideHint();
     setOpenUI(index);
@@ -725,7 +739,7 @@ function start(){
       const p = local(e);
       const f = toField(p.x, p.y);
       const cell = cellAt(f.x, f.y);
-      if(cell){ keyOpener = null; openCell(cell.c, cell.r); }
+      if(cell){ keyOpener = null; openCell(cell.i); }
     }
     wake();
   };
@@ -760,14 +774,12 @@ function start(){
   engine = {
     // From the keyboard list: scroll its column to the middle of the strip, then open it.
     open: index => {
-      const c = Math.floor(index / ROWS), r = index % ROWS;
-      const { px } = layout();
       if(wrap && anchor && strip.travel > 0){
-        const p = Math.max(0, Math.min(1, (c * px - strip.x0) / strip.travel));
+        const p = Math.max(0, Math.min(1, (tiles[index].x - view.w / 2) / strip.travel));
         window.scrollTo(0, Math.round(anchor.getBoundingClientRect().top + window.scrollY + p * strip.travel));
         aim(); cam.x = strip.target;
       }
-      openCell(c, r);
+      openCell(index);
     },
     stop: () => {
       cancelAnimationFrame(raf);

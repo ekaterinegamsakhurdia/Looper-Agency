@@ -58,8 +58,8 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
 
 /* ═══════════════════════════════════════════════════════════
    LOADER — one glowing infinity line draws itself (0→100%),
-   then the camera dives into the right-hand lobe; the lobe's
-   interior is a window onto the home page.
+   each lobe turning into a window onto the home page as the line
+   closes it (right, then left); then the camera dives into the right one.
 ═══════════════════════════════════════════════════════════ */
 (function(){
   const loader = document.getElementById('loader');
@@ -99,7 +99,22 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
     ctx.stroke();
   }
 
-  function frame(draw,prog,zoomT){
+  let openR=0, openL=0;                             // 0 → 1: how see-through each lobe is
+  /* punch a lobe-shaped window through the black so the home page shows through */
+  function cutLobe(from,to,alpha){
+    if(alpha<=0) return;
+    ctx.save();
+    ctx.globalCompositeOperation='destination-out';
+    ctx.globalAlpha=alpha*alpha*(3-2*alpha);          // smoothstep
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#000';
+    ctx.beginPath();
+    for(let i=from;i<=to;i++){const p=pts[i];i>from?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}
+    ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+
+  function frame(prog,zoomT){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
@@ -114,17 +129,8 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
     const px=1/(A*S);                                // one screen pixel in local units
     ctx.lineJoin='round';ctx.lineCap='round';
 
-    // zoom: punch a lobe-shaped window through the black so the home page shows through
-    if(zoomT>0){
-      ctx.save();
-      ctx.globalCompositeOperation='destination-out';
-      ctx.shadowBlur=0;
-      ctx.beginPath();
-      // right lobe = points from centre (i=0) round to centre (i=N/2)
-      for(let i=0;i<=N/2;i++){const p=pts[i];i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}
-      ctx.closePath();ctx.fill();
-      ctx.restore();
-    }
+    cutLobe(0,N/2,openR);                             // right lobe: centre → centre
+    cutLobe(N/2,N,openL);                             // left lobe
 
     // faint full track
     const wBase=Math.max(2.5,Math.min(5,W*0.004));
@@ -158,34 +164,44 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
   /* timing: tied to the real page load (never faster than the drawing, never waiting forever),
      shorter on repeat visits, instant with reduced motion, skippable at any time */
   let seen=false; try{ seen = sessionStorage.getItem('looper_seen')==='1'; }catch(e){}
-  const DRAW_MS = reduce?10:(seen?600:1500), HOLD_MS = reduce?10:(seen?0:220), ZOOM_MS = reduce?10:(seen?750:1150);
+  const DRAW_MS = reduce?10:(seen?600:1500), HOLD_MS = reduce?10:(seen?120:260), ZOOM_MS = reduce?10:(seen?750:1150);
+  const OPEN_MS = reduce?1:(seen?250:380);      // fade-in of each window
   if(seen||reduce) loader.classList.add('fast');
   let ready = document.readyState==='complete';
   if(!ready){ window.addEventListener('load',()=>{ready=true},{once:true}); setTimeout(()=>{ready=true},5000); }
   let k=1;                                   // time multiplier: raised when the visitor skips
-  const skipBtn=document.getElementById('loaderSkip');
-  function skip(){ k=6; ready=true; }
-  if(skipBtn) skipBtn.addEventListener('click',skip);
+  function skip(){ k=6; ready=true; }         // any key / scroll / touch hurries the intro
   ['keydown','wheel','touchstart'].forEach(ev=>window.addEventListener(ev,skip,{passive:true,once:true}));
   let phase=0, phT=0, pp=0, last=performance.now();
   function easeIO(p){return p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2}
+  let prog=0;
+  /* a lobe starts opening once the line has closed it */
+  function openWindows(dt){
+    if(prog>=0.5){
+      openR=Math.min(openR+dt/OPEN_MS,1);
+      document.body.classList.add('loaded');    // hero starts animating behind the first window
+    }
+    if(prog>=1) openL=Math.min(openL+dt/OPEN_MS,1);
+  }
   function loop(now){
-    const dt=Math.min(now-last,64)*k; last=now;
+    const dt=Math.max(0,Math.min(now-last,64))*k; last=now;
     if(phase===0){
       pp=Math.min(pp+dt/DRAW_MS, ready?1:0.9);   // waits at 90% until the page has really loaded
       const e=1-Math.pow(1-pp,2.2)*0.85-(1-pp)*0.15;   // quick start, gentle finish
-      const prog=pp<1?Math.min(Math.max(e,0),1):1;
+      prog=pp<1?Math.min(Math.max(e,0),1):1;
       pctEl.innerHTML=Math.round(prog*100)+'<span style="font-size:.5em;opacity:.4">%</span>';
-      frame(true,prog,0);
+      openWindows(dt);
+      frame(prog,0);
       if(pp>=1){phase=1;phT=0;}
     }else if(phase===1){
-      frame(true,1,0);
-      phT+=dt;
-      if(phT>=HOLD_MS){phase=2;phT=0;loader.classList.add('zooming');document.body.classList.add('loaded');}
+      openWindows(dt);
+      frame(1,0);
+      if(openL>=1) phT+=dt;                     // short beat once both windows are open
+      if(phT>=HOLD_MS){phase=2;phT=0;loader.classList.add('zooming');}
     }else if(phase===2){
       phT+=dt;
       const p=Math.min(phT/ZOOM_MS,1);
-      frame(true,1,easeIO(p));
+      frame(1,easeIO(p));
       canvas.style.opacity=p>0.9?String(1-(p-0.9)/0.1):'1';
       if(p>=1){
         loader.classList.add('done');
@@ -231,10 +247,10 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
     toggle.addEventListener('click',()=>setOpen(!sheet.classList.contains('open')));
     sheet.addEventListener('click',e=>{ if(e.target.closest('a')) setOpen(false); });
     window.addEventListener('keydown',e=>{ if(e.key==='Escape') setOpen(false); });
-    window.addEventListener('resize',()=>{ if(window.innerWidth>768) setOpen(false); });
+    window.addEventListener('resize',()=>{ if(window.innerWidth>1024) setOpen(false); });
   }
   /* scroll-spy — pages are stacked, so use the zero-height markers at each page's natural position */
-  const order=['services','work','partners','photoSection','branding','team','careers','contact'];
+  const order=['services','work','partners','photoSection','results','team','careers','contact'];
   const links=[...document.querySelectorAll('.nav-links a,.sheet-link')];
   const bar=document.getElementById('scrollProgress');
   const pins=[...document.querySelectorAll('.pin-prog')].map(el=>({i:el.querySelector('i'),wrap:el.closest('.work-wrap')}));
@@ -267,7 +283,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
 
 /* ── PAGE STACK ── */
 (function(){
-  const els=[...document.querySelectorAll('#home,#statsBand,#about,#services,.marquee-band,#workWrap,#vsWrap,.brand-section,#partners,#team,#careers,#contact,body>footer')];
+  const els=[...document.querySelectorAll('#home,#statsBand,#about,#services,.marquee-band,#workWrap,#vsWrap,#results,#partners,#team,#careers,#contact,body>footer')];
   if(!els.length) return;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
   els.forEach((el,i)=>{
@@ -724,11 +740,11 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
   const ioSt=new IntersectionObserver(entries=>{
     entries.forEach(e=>{
       if(!e.isIntersecting) return;
-      const el=e.target,target=+el.dataset.count,suffix=el.dataset.suffix||'';
+      const el=e.target,target=+el.dataset.count,suffix=el.dataset.suffix||'',prefix=el.dataset.prefix||'',places=(el.dataset.count.split('.')[1]||'').length;
       const dur=1800,start=performance.now();
       function step(now){
         const p=Math.min((now-start)/dur,1),eased=1-Math.pow(1-p,3);
-        el.textContent=Math.round(target*eased)+suffix;
+        el.textContent=prefix+(target*eased).toFixed(places)+suffix;
         if(p<1) requestAnimationFrame(step);
       }
       requestAnimationFrame(step);
@@ -1571,7 +1587,6 @@ function renderPinfo(i){
   _pinfoI=i;
   const p=PROJECTS[i];
   pinfo.innerHTML=
-    `<div class="pi-row"><span>PRJCT</span><b>/${p.num}</b></div>`+
     `<div class="pi-row"><span>YEAR</span><b>${p.date}</b></div>`+
     `<div class="pi-row"><span>NAME</span><b>${p.name}</b></div>`+
     `<div class="pi-row"><span>TYPE</span><b>${p.type}</b></div>`+
@@ -1847,34 +1862,4 @@ function makeInfLoop(canvasId,color){
 makeInfLoop('infCanvas','rgba(0,102,255,1)');
 makeInfLoop('ctaCanvas','rgba(0,102,255,1)');
 
-
-/* ═══════════════════════════════════════════════════════════
-   CARDS: pointer spotlight (branding + careers), 3D tilt (branding), optional photos
-═══════════════════════════════════════════════════════════ */
-(function(){
-  const fine = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches;
-  document.querySelectorAll('.b-card,.c-card').forEach((c,idx)=>{
-    const isB = c.classList.contains('b-card');
-    if(fine){
-      let raf=0, px=.5, py=.5;
-      c.addEventListener('pointermove',e=>{
-        const r=c.getBoundingClientRect(); px=(e.clientX-r.left)/r.width; py=(e.clientY-r.top)/r.height;
-        if(raf) return;
-        raf=requestAnimationFrame(()=>{
-          raf=0;
-          c.style.setProperty('--mx',(px*100).toFixed(1)+'%'); c.style.setProperty('--my',(py*100).toFixed(1)+'%');
-          if(isB){ c.style.setProperty('--ry',((px-.5)*10).toFixed(2)+'deg'); c.style.setProperty('--rx',((.5-py)*8).toFixed(2)+'deg'); c.style.setProperty('--px',(px-.5).toFixed(3)); c.style.setProperty('--py',(py-.5).toFixed(3)); }
-        });
-      },{passive:true});
-      c.addEventListener('pointerleave',()=>{ if(isB){ c.style.setProperty('--rx','0deg'); c.style.setProperty('--ry','0deg'); c.style.setProperty('--px','0'); c.style.setProperty('--py','0'); } });
-    }
-  });
-  /* real brand pictures: js/config.js → branding:[ 'images/branding/01.jpg', … ] (missing files are fine) */
-  document.querySelectorAll('.b-card').forEach((c,i)=>{
-    const src=(LOOPER_CFG.branding||[])[i]; if(!src) return;
-    const im=new Image(); im.alt=''; im.className='b-photo';
-    im.onload=()=>{ c.querySelector('.b-vis').prepend(im); c.classList.add('has-photo'); };
-    im.src=src;
-  });
-})();
 

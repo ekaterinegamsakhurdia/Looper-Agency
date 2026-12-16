@@ -70,7 +70,7 @@ test('every in-page link points at an element that exists', () => {
 
 test('every id looked up by the scripts exists in the page', () => {
   /* main.js checks for wcCurrent before using it, and the page has no such element. */
-  const optional = new Set(['wcCurrent']);
+  const optional = new Set(['wcCurrent', 'wtCur', 'wtTotal', 'ptCur', 'ptTotal']) /* number labels removed; scripts check before use */;
   const lookups = [...(mainJs + html).matchAll(/getElementById\('([^']+)'\)/g)].map((m) => m[1]);
   const missing = lookups.filter((id) => !ids.includes(id) && !optional.has(id));
   assert.deepEqual([...new Set(missing)], []);
@@ -94,8 +94,8 @@ test('icon-only controls have an accessible name', () => {
 
 test('stat counters start at 0 and have numeric targets', () => {
   const counters = tags.filter((t) => 'data-count' in t.attrs);
-  assert.deepEqual(counters.map((t) => t.attrs['data-count']), ['102', '5', '500', '3']);
-  const starts = [...html.matchAll(/data-count="\d+"[^>]*>([^<]*)</g)].map((m) => m[1]);
+  assert.deepEqual(counters.map((t) => t.attrs['data-count']), ['102', '5', '500', '1.9']);
+  const starts = [...html.matchAll(/data-count="[\d.]+"[^>]*>([^<]*)</g)].map((m) => m[1]);
   assert.deepEqual(starts, ['0', '0', '0', '0']);
 });
 
@@ -114,13 +114,10 @@ test('services are listed in the order config.js maps its images to', () => {
   ]);
 });
 
-test('service rows are numbered in sequence and have valid cursor icons', () => {
+test('service rows carry no numbering and have valid cursor icons', () => {
   const rows = byClass('svc-row');
   assert.equal(rows.length, 9);
-  assert.deepEqual(textOf('svc-row-num'), rows.map((_, i) => `A — ${i + 1}`));
-
-  const counters = [...html.matchAll(/class="svc-meta"><span>Service<\/span><b>([^<]+)<\/b>/g)].map((m) => m[1]);
-  assert.deepEqual(counters, rows.map((_, i) => `0${i + 1} / 09`));
+  assert.equal(byClass('svc-row-num').length + byClass('svc-meta').length, 0);
 
   for (const { attrs } of rows) {
     assert.match(attrs['data-icon'], /^M[MLHVCSQTAZ\d\s.,-]+$/i, 'not an SVG path');
