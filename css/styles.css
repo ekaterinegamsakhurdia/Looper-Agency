@@ -938,14 +938,14 @@ html:not(.js) #loader{display:none}
 ═══════════════════════════════════════ */
 /* menu: the full link row only where it has room */
 @media(max-width:1024px){.nav-links{display:none}.nav-toggle{display:flex}nav{padding:14px var(--gutter)}}
-/* hero + stats fill the first screen */
-.hero{height:clamp(560px,calc(100vh - 176px),1500px);height:clamp(560px,calc(100svh - 176px),1500px)}
-@media(max-width:700px){.hero{height:clamp(560px,100svh,900px)}}
+/* hero: one whole screen for the headline and card ring; the stats follow */
+.hero{height:100vh;height:100svh;min-height:560px}
+@media(min-width:701px){.stats-band{padding-top:88px}.statement-section{min-height:calc(100svh - 216px);padding-top:48px;padding-bottom:48px}}
 /* one section, one screen: short sections fill it, content centred */
 .team-section,.careers-section,.cta-section,.partners-section{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center}
 .team-inner,.careers-inner{width:100%}
 /* giant headlines also respect the screen height */
-.statement-title,.cta-title{font-size:clamp(2.25rem,min(9.2vw,12vh),9rem)}
+.statement-title,.cta-title{font-size:clamp(2.25rem,min(9.2vw,11vh),9rem)}
 /* touch: service picture sits beside the text instead of between name and list */
 @media(hover:none){
   .svc-row[data-has-img]{grid-template-columns:clamp(84px,24vw,140px) minmax(0,1fr);grid-template-rows:auto auto;column-gap:16px;align-content:center}
@@ -958,7 +958,7 @@ html:not(.js) #loader{display:none}
 }
 /* short screens (phones held sideways) */
 @media(max-height:560px){
-  .hero{height:max(420px,100svh);padding-top:76px}
+  .hero{min-height:420px;padding-top:76px}
   .photo-section{min-height:0}
   .vs-wrap .photo-header{top:64px}
   .vs-wrap .photo-header .sec-eyebrow{display:none}

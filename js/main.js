@@ -461,10 +461,23 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
     R  = narrow ? W*0.40 : W*0.32;
     layer.style.setProperty('--cw', CW+'px');
     layer.style.setProperty('--ch', CH+'px');
-    layer.style.setProperty('--ringY', (narrow ? 0.62 : 0.53)*H + 'px');
+    let ringY = (narrow ? 0.62 : 0.53)*H, fit = 1;
+    if(!narrow){
+      /* the whole ring stays on screen: scale it into the space under the headline.
+         up / down = how far the tilted ring reaches above and below its centre */
+      const head = hero.querySelector('.hero-head');
+      const top = head ? head.getBoundingClientRect().bottom - hero.getBoundingClientRect().top : 200;
+      const up = 0.22*R + 0.4*CH, down = 0.42*R + 0.62*CH, room = H - top - 24;
+      fit = clamp(room/(up+down), 0.4, 1.25);
+      ringY = top + (room - fit*(up+down))/2 + fit*up;
+    }
+    layer.style.setProperty('--ringY', ringY + 'px');
+    layer.style.transformOrigin = '50% ' + ringY + 'px';
+    layer.style.scale = fit;
   }
   resize();
   window.addEventListener('resize', resize);
+  window.addEventListener('load', resize);      // headline height settles once the fonts are in
 
   /* ── pointer ── */
   let mX=-9999, mY=-9999, mNX=0, mNY=0, mIn=false;
