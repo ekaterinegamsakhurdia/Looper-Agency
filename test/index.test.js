@@ -46,13 +46,14 @@ test('local stylesheet and scripts exist', () => {
     .map((t) => t.attrs.src || t.attrs.href)
     .filter((url) => !/^https?:/.test(url));
 
-  assert.deepEqual(local, ['css/styles.css', 'js/config.js', 'js/main.js', 'js/stories.js']);
+  assert.deepEqual(local, ['css/styles.css', 'js/config.js', 'js/main.js', 'js/stories.js', 'js/motion.js']);
   for (const file of local) assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} not found`);
 });
 
 test('config.js loads before the scripts that read its settings', () => {
-  const scripts = tags.filter((t) => t.name === 'script' && t.attrs.src).map((t) => t.attrs.src);
-  assert.deepEqual(scripts, ['js/config.js', 'js/main.js', 'js/stories.js']);
+  const scripts = tags.filter((t) => t.name === 'script' && t.attrs.src).map((t) => t.attrs.src)
+    .filter((src) => !/^https?:/.test(src)); // GSAP from the CDN goes first; motion.js needs it
+  assert.deepEqual(scripts, ['js/config.js', 'js/main.js', 'js/stories.js', 'js/motion.js']);
 });
 
 test('ids are unique', () => {
@@ -131,20 +132,21 @@ test('config.js has one image per hero card and service row', () => {
   assert.equal(config.services.length, byClass('svc-row').length);
 });
 
-test('work carousel dots match the projects in main.js', () => {
-  const projects = [...mainJs.matchAll(/\{num:'(\d+)',date:'(\d+)',name:'([^']+)'/g)];
-  const dots = byClass('wdot');
-
-  assert.equal(dots.length, projects.length);
-  assert.deepEqual(dots.map((d) => d.attrs['data-dot']), projects.map((_, i) => String(i)));
-  assert.equal(dots.filter((d) => /\bactive\b/.test(d.attrs.class)).length, 1, 'exactly one active dot');
-  assert.ok(/\bactive\b/.test(dots[0].attrs.class), 'first dot starts active');
-
-  /* The info panel is pre-filled in the HTML and must agree with the first project. */
-  const [, num, date, name] = projects[0];
-  assert.match(html, new RegExp(`id="wipNum">${num}<`));
-  assert.match(html, new RegExp(`id="wipDate">${date}<`));
-  assert.match(html, new RegExp(`id="wipName">${name}<`));
+test('work: every company in main.js has its card clip, videos and stills on disk', () => {
+  const projects = [...mainJs.matchAll(/\{name:'([^']+)',\s*slug:'([^']+)',\s*videos:(\d+)/g)];
+  assert.ok(projects.length > 0, 'no projects found in PROJECTS');
+  for (const [, name, slug, count] of projects) {
+    const dir = path.join(ROOT, 'videos', 'work', slug);
+    assert.ok(fs.existsSync(path.join(dir, 'card.mp4')), `${name}: missing card.mp4`);
+    for (let k = 1; k <= Number(count); k++) {
+      const n = String(k).padStart(2, '0');
+      assert.ok(fs.existsSync(path.join(dir, `${n}.mp4`)), `${name}: missing ${n}.mp4`);
+      assert.ok(fs.existsSync(path.join(dir, `${n}.jpg`)), `${name}: missing ${n}.jpg`);
+    }
+  }
+  /* The name in the HTML is pre-filled and must agree with the first project. */
+  assert.match(html, new RegExp(`id="wipNameText">${projects[0][1].toUpperCase()}<`));
+  for (const id of ['workPlayer', 'wpVideo', 'wpThumbs', 'wpTitle', 'wpClose']) assert.ok(ids.includes(id), `missing #${id}`);
 });
 
 test('visual stories: the field has its elements and config.js has usable photos', () => {

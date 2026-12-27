@@ -223,20 +223,16 @@
     </svg>
   </div>
 
-  <!-- Metadata printed over the hovered card -->
-  <div class="w-pinfo" id="wPinfo"></div>
-
-  <!-- Project info — bottom left -->
+  <!-- Company name — bottom left -->
   <div class="work-info-panel" id="workInfoPanel">
-    <h3 class="wip-name" id="wipName"><span class="wip-arrow">&#8627;</span><span id="wipNameText">NABERAULI</span></h3>
-    <p class="wip-desc" id="wipDesc">Cinematic brand story capturing the soul of Georgian craftsmanship — shot on location.</p>
+    <h3 class="wip-name" id="wipName"><span class="wip-arrow">&#8627;</span><span id="wipNameText">AMI</span></h3>
   </div>
 
   <!-- Hint — bottom right -->
   <div class="work-counter">
     <div class="wc-hint">
       <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M6 1L3 4M6 1l3 3M6 11L3 8M6 11l3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-      Scroll to explore
+      Scroll to explore · Click to watch
     </div>
   </div>
 
@@ -261,10 +257,6 @@
           <span class="pt-lead" aria-hidden="true">Trusted by<br>Georgia's leading</span>
           <span class="pt-word" id="ptWord" aria-hidden="true"><span class="pt-w in">banks</span></span>
         </h2>
-      </div>
-      <div class="pt-aside rv">
-        <p class="pt-sub">102+ local partners rely on Looper to tell their story. Here are a few of them.</p>
-        <a class="btn-blue" href="#contact">Start a Project</a>
       </div>
     </div>
 
@@ -312,16 +304,16 @@
 <!-- RESULTS -->
 <section class="results-section" id="results" data-section="dark" aria-labelledby="resHeading">
   <div class="results-inner">
-    <p class="sec-eyebrow rv">Advertising</p>
     <h2 class="sec-title rv" id="resHeading">Advertising<br>by the Numbers</h2>
     <p class="res-intro rv">Figures from the Meta ad accounts we manage.</p>
     <fieldset class="res-toggle rv">
       <legend>Period</legend>
+      <span class="res-toggle-thumb" aria-hidden="true"></span>
       <label><input type="radio" name="resPeriod" id="res12" checked><span>Last 12 months</span></label>
       <label><input type="radio" name="resPeriod" id="resAll"><span>Since 2023</span></label>
     </fieldset>
     <div class="res-hero rv">
-      <div><p class="res-num"><span class="p12">$1M+</span><span class="pall">$1.9M+</span></p><h3>Ad Spend Managed</h3><p class="res-note">Total media budget we’ve managed.</p></div>
+      <div class="res-lead"><p class="res-num"><span class="p12">$1M+</span><span class="pall">$1.9M+</span></p><h3>Ad Spend Managed</h3><p class="res-note">Total media budget we’ve managed.</p></div>
       <div><p class="res-num"><span class="p12">32.4K+</span><span class="pall">63.2K+</span></p><h3>Leads Generated</h3><p class="res-note">Form submissions, sign-ups and calls from our campaigns.</p></div>
       <div><p class="res-num"><span class="p12">224K+</span><span class="pall">388K+</span></p><h3>Conversations Started</h3><p class="res-note">New chats in Messenger, Instagram and WhatsApp started from our ads.</p></div>
     </div>
@@ -331,20 +323,24 @@
       <div><p class="res-mid">6</p><p class="res-note">Markets: Georgia, Armenia, Azerbaijan, USA, Canada, Israel</p></div>
     </div>
     <div class="res-card rv">
-      <h3>Growth by year</h3>
+      <div class="res-head"><h3>Growth by year</h3><span class="res-period">Nov 2023 – today</span></div>
       <p class="res-note">Ad spend, example: 3 real estate clients</p>
-      <ul class="res-chart">
-        <li style="--h:1.2"><strong>$3.8K</strong><i></i><span>2023*</span></li>
-        <li style="--h:22.3"><strong>$73K</strong><i></i><span>2024</span></li>
-        <li style="--h:62"><strong>$202.8K</strong><i></i><span>2025</span></li>
-        <li style="--h:100"><strong>$327.2K</strong><i></i><span>2026 YTD</span></li>
-      </ul>
+      <!-- bar heights: --h = value as % of the $350K axis top; gridlines: --y = % of the same axis -->
+      <div class="res-plot"><div class="res-stage">
+        <div class="res-grid" aria-hidden="true"><span style="--y:0">$0</span><span style="--y:28.57">$100K</span><span style="--y:57.14">$200K</span><span style="--y:85.71">$300K</span></div>
+        <ul class="res-chart">
+          <li style="--h:1.09;--i:0"><div><strong>$3.8K</strong><i></i></div><span>2023*</span></li>
+          <li style="--h:20.86;--i:1"><div><strong>$73K</strong><i></i></div><span>2024</span></li>
+          <li style="--h:57.94;--i:2"><div><strong>$202.8K</strong><i></i></div><span>2025</span></li>
+          <li style="--h:93.49;--i:3"><div><strong>$327.2K</strong><i></i></div><span>2026 YTD</span></li>
+        </ul>
+      </div></div>
       <p class="res-note">* 2023 covers November and December only.</p>
     </div>
     <div class="res-split">
       <div class="res-card rv">
-        <h3>Where the budget ran</h3>
-        <div class="res-stack" aria-hidden="true"><i style="width:89.6%"></i><i style="width:10.4%"></i></div>
+        <div class="res-head"><h3>Where the budget ran</h3><span class="res-period">Last 12 months</span></div>
+        <div class="res-stack" aria-hidden="true"><i style="--w:89.6"><span>Facebook</span></i><i style="--w:10.4"></i><i style="--w:0"></i></div>
         <ul class="res-legend">
           <li>Facebook<strong>89.6%</strong></li>
           <li>Instagram<strong>10.4%</strong></li>
@@ -353,21 +349,21 @@
         <p class="res-note">All client accounts, last 12 months. Share of Meta ad spend by placement, excluding Audience Network.</p>
       </div>
       <div class="res-card rv">
-        <h3>Industries we advertise for</h3>
+        <div class="res-head"><h3>Industries we advertise for</h3><span class="res-period is-live"><span class="p12">Last 12 months</span><span class="pall">Since 2023</span></span></div>
+        <div class="res-ind-head" aria-hidden="true"><span>Industry</span><span></span><span>Share</span><span>Spend</span></div>
         <ul class="res-ind">
-          <li style="--a:65.7%;--b:61.7%"><span>Real Estate</span><i></i><strong><span class="p12">65.7%</span><span class="pall">61.7%</span></strong><small><span class="p12">$668K</span><span class="pall">$1,168K</span></small></li>
-          <li style="--a:5.7%;--b:7.0%"><span>Health &amp; Beauty</span><i></i><strong><span class="p12">5.7%</span><span class="pall">7.0%</span></strong><small><span class="p12">$58K</span><span class="pall">$132K</span></small></li>
-          <li style="--a:3.8%;--b:2.7%"><span>Retail &amp; E-commerce</span><i></i><strong><span class="p12">3.8%</span><span class="pall">2.7%</span></strong><small><span class="p12">$38K</span><span class="pall">$52K</span></small></li>
-          <li style="--a:3.2%;--b:4.1%"><span>Travel, Leisure &amp; Food</span><i></i><strong><span class="p12">3.2%</span><span class="pall">4.1%</span></strong><small><span class="p12">$32K</span><span class="pall">$78K</span></small></li>
-          <li style="--a:2.2%;--b:3.4%"><span>Logistics &amp; Auto</span><i></i><strong><span class="p12">2.2%</span><span class="pall">3.4%</span></strong><small><span class="p12">$20K</span><span class="pall">$64K</span></small></li>
-          <li style="--a:1.9%;--b:2.4%"><span>Tech &amp; Services</span><i></i><strong><span class="p12">1.9%</span><span class="pall">2.4%</span></strong><small><span class="p12">$18K</span><span class="pall">$46K</span></small></li>
-          <li style="--a:17.5%;--b:18.6%"><span>Other industries</span><i></i><strong><span class="p12">17.5%</span><span class="pall">18.6%</span></strong><small><span class="p12">$178K</span><span class="pall">$352K</span></small></li>
+          <li style="--a:65.7%;--b:61.7%"><span>Real Estate</span><i><b></b></i><strong><span class="p12">65.7%</span><span class="pall">61.7%</span></strong><small><span class="p12">$668K</span><span class="pall">$1,168K</span></small></li>
+          <li style="--a:5.7%;--b:7.0%"><span>Health &amp; Beauty</span><i><b></b></i><strong><span class="p12">5.7%</span><span class="pall">7.0%</span></strong><small><span class="p12">$58K</span><span class="pall">$132K</span></small></li>
+          <li style="--a:3.8%;--b:2.7%"><span>Retail &amp; E-commerce</span><i><b></b></i><strong><span class="p12">3.8%</span><span class="pall">2.7%</span></strong><small><span class="p12">$38K</span><span class="pall">$52K</span></small></li>
+          <li style="--a:3.2%;--b:4.1%"><span>Travel, Leisure &amp; Food</span><i><b></b></i><strong><span class="p12">3.2%</span><span class="pall">4.1%</span></strong><small><span class="p12">$32K</span><span class="pall">$78K</span></small></li>
+          <li style="--a:2.2%;--b:3.4%"><span>Logistics &amp; Auto</span><i><b></b></i><strong><span class="p12">2.2%</span><span class="pall">3.4%</span></strong><small><span class="p12">$20K</span><span class="pall">$64K</span></small></li>
+          <li style="--a:1.9%;--b:2.4%"><span>Tech &amp; Services</span><i><b></b></i><strong><span class="p12">1.9%</span><span class="pall">2.4%</span></strong><small><span class="p12">$18K</span><span class="pall">$46K</span></small></li>
+          <li style="--a:17.5%;--b:18.6%"><span>Other industries</span><i><b></b></i><strong><span class="p12">17.5%</span><span class="pall">18.6%</span></strong><small><span class="p12">$178K</span><span class="pall">$352K</span></small></li>
         </ul>
         <p class="res-note">Share of ad spend by client industry.</p>
       </div>
     </div>
-    <div class="res-card rv">
-      <p class="sec-eyebrow">Our advertising ecosystem</p>
+    <div class="res-tools rv">
       <h3>From strategy to measurable results.</h3>
       <div class="res-eco">
         <div><h4>Paid Media</h4><ul><li>Meta Ads</li><li>Google Ads</li><li>TikTok Ads</li><li>LinkedIn Ads</li></ul></div>
@@ -389,8 +385,8 @@
     <p class="sec-eyebrow rv">The People</p>
     <h2 class="sec-title rv">Founders</h2>
     <div class="t-grid">
-      <div class="t-card"><div class="t-av">ZT</div><div><div class="t-name">Zura Tsiramua</div><div class="t-role">CEO</div><div class="t-links"><a href="https://www.linkedin.com/in/zura-tsiramua-1b270b18b/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/zura.tsiramua" target="_blank" rel="noopener">Facebook</a></div></div></div>
-      <div class="t-card"><div class="t-av">EE</div><div><div class="t-name">Erekle Eristavi</div><div class="t-role">Strategist</div><div class="t-links"><a href="https://www.linkedin.com/in/erekle-eristavi-900a31145/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/ekeernie" target="_blank" rel="noopener">Facebook</a></div></div></div>
+      <div class="t-card"><div class="t-av"><img src="images/team/zura.jpg" alt="Zura Tsiramua" width="256" height="256" loading="lazy" decoding="async"></div><div><div class="t-name">Zura Tsiramua</div><div class="t-role">CEO</div><div class="t-links"><a href="https://www.linkedin.com/in/zura-tsiramua-1b270b18b/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/zura.tsiramua" target="_blank" rel="noopener">Facebook</a></div></div></div>
+      <div class="t-card"><div class="t-av"><img src="images/team/erekle.jpg" alt="Erekle Eristavi" width="256" height="256" loading="lazy" decoding="async"></div><div><div class="t-name">Erekle Eristavi</div><div class="t-role">Strategist</div><div class="t-links"><a href="https://www.linkedin.com/in/erekle-eristavi-900a31145/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/ekeernie" target="_blank" rel="noopener">Facebook</a></div></div></div>
     </div>
   </div>
 </div>
@@ -493,8 +489,29 @@
   </div>
 </div>
 
+<!-- WORK PLAYER — opens when a company card is clicked: its videos, the clicked one playing (filled by js/main.js) -->
+<div class="work-player" id="workPlayer" role="dialog" aria-modal="true" aria-labelledby="wpTitle" aria-hidden="true" hidden>
+  <div class="wp-backdrop" data-close></div>
+  <div class="wp-panel">
+    <div class="wp-head">
+      <h3 class="wp-title" id="wpTitle"></h3>
+      <span class="wp-count" id="wpCount"></span>
+      <button class="wp-close" id="wpClose" type="button" aria-label="Close" data-close>
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="wp-stage"><video id="wpVideo" controls playsinline preload="auto"></video></div>
+    <div class="wp-thumbs" id="wpThumbs"></div>
+  </div>
+</div>
+
+<!-- GSAP 3 (free, incl. plugins). js/motion.js uses it; without it the hand-written motion in main.js runs -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollToPlugin.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script src="js/stories.js"></script>
+<script src="js/motion.js"></script>
 </body>
 </html>

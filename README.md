@@ -14,6 +14,7 @@ Every change below is "edit a number, save, the page reloads".
 | `index.html` | All page content: texts, service rows, branding cards, team cards, career cards, stats, nav |
 | `css/styles.css` | Colours, fonts, spacing, sizes of everything that is plain HTML |
 | `js/main.js` | Everything that is animated or drawn: loader, hero card ring, Work gallery (canvas), partners collage, scroll behaviour |
+| `js/motion.js` | GSAP motion (loaded from the jsDelivr CDN): hero letter intro, scroll reveals, page push-back, smooth wheel, the 3D Advertising dashboard. If the CDN fails to load, `main.js` runs its own plain versions instead |
 | `js/config.js` | Picture paths (hero card fronts, card back, partner logos, service hover images, branding images) |
 | `images/…` | Drop your pictures here (see `js/config.js` for sizes) |
 | `careers/*.html` | One page per role + `resume.html` (the "Leave your resume" page) |
@@ -42,6 +43,8 @@ The site is dark-only. All colours are tokens at the very top of `css/styles.css
 | `--tile-bg` | `#0b141b` | partner logo tiles |
 | `--partners-bg` | dark radial | Partners section background |
 | `--stack-shadow`, `--shade` | | shadow between stacked pages / colour a covered page dims to |
+| Push-back between sections | `js/main.js` → `PUSH_SCALE=0.08, PUSH_RADIUS=28` | shrinks 8%, corners round to 28px | while the next section slides over, the covered one shrinks back by this much and its top corners round off; `0` turns that part off |
+| Visual Stories cursor visibility radius | `js/stories.js` → `smoothstep(1.4 * uTile.x, 7.84 * uTile.x,` | sharp within 1.4 photo widths, fully mosaic past 7.84 | bigger = more photos stay sharp around the cursor |
 
 ---
 
@@ -104,9 +107,18 @@ Cards are stacked front-to-back by depth, so a card in front always fully covers
 
 ## 7. Work gallery (the canvas of cards, pinned while you scroll)
 
-**Number of projects** — `js/main.js`, search `const PROJECTS=[`. One line = one card:
-`{num:'01',date:'2024',name:'NABERAULI',type:'Show Reel',desc:'…',chips:['Show Reel','Video','Brand Story'],hue:220,sat:55}`
-Add or delete lines; the counter, tick marks and scroll length adjust by themselves. `hue` (0–360) is mapped into the brand blue→violet range; `sat` is colour strength (0–100).
+**Companies** — `js/main.js`, search `const PROJECTS=[`. One line = one card:
+`{name:'Pillar Park', slug:'pillar-park', videos:3, hue:240}`
+Each company's videos live in `videos/work/<slug>/`: `card.mp4` (short muted loop that plays on the card), `01.mp4`, `02.mp4`… (full videos for the player; `01` is the one on the card) and `01.jpg`, `02.jpg`… (stills). `videos` = how many full videos there are. Clicking a card opens the player with all of that company's videos: the first plays, the rest sit in a strip below, and when one ends the next starts.
+Add or delete lines; the tick marks and scroll length adjust by themselves. `hue` (0–360) is mapped into the brand blue→violet range.
+
+**Adding a new company's videos** (needs ffmpeg). The originals sit in `our work/<Company>/`, and they are far too big for the web, so make web versions:
+```
+ffmpeg -i "our work/X/X.mp4" -vf "scale=w='if(gt(iw,ih),min(1280,iw),-2)':h='if(gt(iw,ih),-2,min(1280,ih))',format=yuv420p" -fpsmax 30 -c:v libx264 -crf 25 -c:a aac -b:a 128k -movflags +faststart videos/work/x/01.mp4
+ffmpeg -ss 1 -i "our work/X/X.mp4" -frames:v 1 -vf "scale=w='if(gt(iw,ih),min(720,iw),-2)':h='if(gt(iw,ih),-2,min(720,ih))'" -q:v 4 videos/work/x/01.jpg
+ffmpeg -i "our work/X/X.mp4" -t 12 -an -vf "scale=w='if(gt(iw,ih),min(540,iw),-2)':h='if(gt(iw,ih),-2,min(540,ih))',format=yuv420p" -fpsmax 25 -c:v libx264 -preset slow -crf 29 -movflags +faststart videos/work/x/card.mp4
+```
+Only `videos/` is used by the site; `our work/` (the originals) does not need to be uploaded.
 
 | What | Search in `js/main.js` | Current | Effect |
 |---|---|---|---|
@@ -121,7 +133,7 @@ Add or delete lines; the counter, tick marks and scroll length adjust by themsel
 | Scroll needed per project | `function stepPx(){` | `max(360, min(560, 55% of screen height))` px | bigger = slower, more deliberate scrolling |
 | Tick marks under the gallery | `TICK_PITCH=7,TICKS_PER=4` | | |
 
-CSS side (`css/styles.css`): section title `.work-head{` (position) and it uses `.sec-title`; project name `.wip-name{` → `clamp(2rem,5.2vw,4.5rem)` (phone: `clamp(1.8rem,9vw,2.6rem)`); tagline `.wip-desc{`; position of name block `.work-info-panel{` → `bottom:` (phone: `bottom:150px`) — **if you make phone cards taller, raise this `bottom` value so text and cards don't overlap.**
+CSS side (`css/styles.css`): section title `.work-head{` (position) and it uses `.sec-title`; company name `.wip-name{` → `clamp(2rem,5.2vw,4.5rem)` (phone: `clamp(1.8rem,9vw,2.6rem)`); the player `.work-player{` / `.wp-stage video{` (video height: `max-height:calc(100vh - 250px)`) / `.wp-thumb{` (strip thumbnail height `84px`); position of name block `.work-info-panel{` → `bottom:` (phone: `bottom:150px`) — **if you make phone cards taller, raise this `bottom` value so text and cards don't overlap.**
 
 ---
 
@@ -180,6 +192,7 @@ Photos: `js/config.js` → `stories: [ … ]` — each `{ src, thumb, alt }` plu
 * **Fewer / more hero cards:** the two `slice(0,10)` in `js/main.js` + the list in `js/config.js`.
 * **Calmer hero:** `SPIN_DEG_PER_S` → `4`, and set the per-card variation numbers in §4 to `0`.
 * **Bigger headings everywhere:** `.sec-title{` in `css/styles.css` (one rule drives every section title); other big texts: `.svc-row-name`, `.wip-name`, `.c-title`, `.statement-title`, `.cta-title`.
+* **GSAP motion tuning (`js/motion.js`):** push-back depth is `scale: 0.92` / `28px` corners in the push-back timeline; wheel glide is the `quickTo` `duration: 0.85`; the growth chart's resting 3D angle is `REST` (`rotationX: 16, rotationY: -22`; phones `10, -12`); bar depth is `--d:38px` on `.res-chart i` in `css/styles.css`. ScrollSmoother is deliberately not used: it moves the whole page in one wrapper, which breaks the sticky page stack.
 * **Different accent colour:** `--blue`, `--blue-rgb` and `--accent-ink` at the top of `css/styles.css` (and `#0066ff` in a few canvas colours in `js/main.js`: search `accentCSS` / `0,102,255` if you want it everywhere).
 
 ---

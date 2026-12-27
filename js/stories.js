@@ -216,8 +216,9 @@ void main() {
   vec2 ga = texture(uImages, vec3(uv, vLayer)).ga;
   float b = texture(uImages, vec3(uv - split, vLayer)).b;
   vec3 col = vec3(r, ga.x, b);
-  /* sleeping photos: grey pixel mosaic + scanlines, growing with the distance from the cursor */
-  float sl = uSleep * (1.0 - vHover) * smoothstep(0.7 * uTile.x, 3.92 * uTile.x, distance(vField, uCursor));
+  /* sleeping photos: grey pixel mosaic + scanlines, growing with the distance from the cursor
+     (fully awake within 1.4 photo widths of the cursor, fully asleep past 7.84) */
+  float sl = uSleep * (1.0 - vHover) * smoothstep(1.4 * uTile.x, 7.84 * uTile.x, distance(vField, uCursor));
   if(sl > 0.001){
     vec2 g = vTile * (28.0 / uTile.x);
     vec3 m = textureLod(uImages, vec3((floor(uv * g) + 0.5) / g, vLayer), 3.6).rgb;

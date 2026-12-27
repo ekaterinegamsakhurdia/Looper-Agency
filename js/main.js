@@ -25,6 +25,9 @@ function savePartners(arr){
 let partners = loadPartners().slice(0,10);
 
 /* ── Image config (set in js/config.js when running as a project; empty here) ── */
+/* GSAP (loaded from index.html) takes over the scroll reveals, push-back, wheel smoothing and dashboard motion in js/motion.js;
+   when it is missing, the hand-written versions below run instead */
+window.LOOPER_GSAP = !!(window.gsap && window.ScrollTrigger);
 const LOOPER_CFG = window.LOOPER_CONFIG || {heroCards:[],services:[],partners:[],cardBack:'',showUploader:false};
 /* one accent system: every hue in the site is remapped into the blue → violet range */
 const BV = h => 212 + ((((h%360)+360)%360)/360)*60;
@@ -295,6 +298,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
     els.forEach(el=>{ el.style.top = Math.min(0, vh-el.offsetHeight)+'px'; });
   }
   function shade(){
+    if(window.LOOPER_GSAP) return;            // js/motion.js scrubs the dimming + push-back with ScrollTrigger
     const vh=window.innerHeight;
     for(let i=0;i<els.length-1;i++){
       const a=els[i]; if(!a._shade) continue;
@@ -306,7 +310,22 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
         op=p*p*0.62;                       // ease-in: dims mostly as the new page takes over
       } else if(rn.bottom<=0) op=0.62;
       if(Math.abs(op-a._op)>0.004){ a._op=op; a._shade.style.opacity=op.toFixed(3); }
+      pushBack(a, op>0 ? Math.sqrt(op/0.62) : 0, vh);
     }
+  }
+  /* push-back: while the next page slides over it, the covered page sinks back: it shrinks around the middle of
+     what is on screen and its top corners round off. Cleared at rest so fixed children (hover images) keep working. */
+  const PUSH_SCALE=0.08, PUSH_RADIUS=28;
+  function pushBack(a,p,vh){
+    p=Math.round(p*400)/400;
+    if(p===a._push) return;
+    a._push=p;
+    if(p<=0){ a.style.transform=a.style.transformOrigin=a.style.clipPath=a.style.willChange=''; return; }
+    const topVis=Math.max(0,a.offsetHeight-vh);   // tall pages are pinned at their bottom edge: this much is above the screen
+    a.style.willChange='transform';
+    a.style.transformOrigin=`50% ${topVis+vh/2}px`;
+    a.style.transform=`scale(${(1-PUSH_SCALE*p).toFixed(4)})`;
+    a.style.clipPath=`inset(${topVis}px 0 0 0 round ${(PUSH_RADIUS*p).toFixed(1)}px)`;
   }
   /* a page that is off-screen, or completely covered by the page above it, is not "live":
      its canvas / animation loops idle instead of drawing frames nobody can see */
@@ -350,7 +369,8 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
     if(!m) return;
     e.preventDefault();
     const top = m.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({top:Math.round(top), behavior:'smooth'});
+    if(window.gsap && window.ScrollToPlugin) gsap.to(window,{scrollTo:{y:Math.round(top),autoKill:true},duration:1.2,ease:'expo.inOut',overwrite:true});
+    else window.scrollTo({top:Math.round(top), behavior:'smooth'});
   });
 })();
 
@@ -360,6 +380,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
    Touch, keyboard, scrollbar and anchor links keep their native behaviour.
 ═══════════════════════════════════════════════════════════ */
 (function(){
+  if(window.LOOPER_GSAP) return;              // js/motion.js drives the same glide with gsap.quickTo
   if(window.matchMedia && (matchMedia('(prefers-reduced-motion:reduce)').matches || matchMedia('(pointer:coarse)').matches)) return;
   let target=window.scrollY, cur=target, active=false, last=0, raf=0;
   const maxY=()=>document.documentElement.scrollHeight-window.innerHeight;
@@ -751,8 +772,9 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
   document.querySelectorAll('.panel,.panel-dark').forEach(p=>ioP.observe(p));
 })();
 
-/* Scroll reveal */
+/* Scroll reveal (fallback; js/motion.js uses ScrollTrigger.batch when GSAP is loaded) */
 (function(){
+  if(window.LOOPER_GSAP) return;
   const ioRv=new IntersectionObserver(entries=>{
     entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');ioRv.unobserve(e.target)}});
   },{threshold:0.08});
@@ -798,9 +820,10 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
     raf=requestAnimationFrame(tick);
   }
 
+  const cursorShown=()=>getComputedStyle(cursor).display!=='none';   // hidden site-wide (native cursor): no loop
   section.addEventListener('mouseenter',()=>{
     cursor.classList.add('visible');
-    if(!raf) tick();
+    if(!raf && cursorShown()) tick();
   });
   section.addEventListener('mouseleave',()=>{
     cursor.classList.remove('visible');
@@ -815,10 +838,18 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
   const hoverImg = document.createElement('img');
   hoverImg.className = 'svc-hover-img'; hoverImg.alt = '';
   section.appendChild(hoverImg);
-  let ix=0, iy=0, iraf=0, imgOk = {};
+  let ix=0, iy=0, iraf=0, imgOk = {}, iw=0, ih=0;
+  /* size is read once per image (on load), never inside the frame loop */
+  hoverImg.addEventListener('load',()=>{ iw=hoverImg.offsetWidth; ih=hoverImg.offsetHeight; });
+  const clampImg=(x,y)=>{ const pad=12; return [Math.max(pad,Math.min(window.innerWidth-iw-pad, x-iw/2)), Math.max(pad,Math.min(window.innerHeight-ih-pad, y-ih/2))]; };
+  const qx = window.gsap ? gsap.quickTo(hoverImg,'x',{duration:.55,ease:'power3.out'}) : null;
+  const qy = window.gsap ? gsap.quickTo(hoverImg,'y',{duration:.55,ease:'power3.out'}) : null;
+  if(qx) section.addEventListener('mousemove',()=>{ if(!hoverImg.classList.contains('on')) return; const [px,py]=clampImg(mx,my); qx(px); qy(py); });
   function itick(){
+    if(qx) return;
     ix += (mx-ix)*0.12; iy += (my-iy)*0.12;
-    const iw=hoverImg.offsetWidth, ih=hoverImg.offsetHeight, pad=12;
+    if(!iw){ iw=hoverImg.offsetWidth; ih=hoverImg.offsetHeight; }
+    const pad=12;
     const px=Math.max(pad,Math.min(window.innerWidth-iw-pad, ix-iw/2));
     const py=Math.max(pad,Math.min(window.innerHeight-ih-pad, iy-ih/2));
     hoverImg.style.transform = 'translate3d('+px+'px,'+py+'px,0)';
@@ -839,6 +870,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
         hoverImg.src = imgOk[i];
         if(ev && ev.clientX!=null){ mx = ev.clientX; my = ev.clientY; }
         ix = mx; iy = my;
+        if(qx){ const [px,py]=clampImg(mx,my); gsap.set(hoverImg,{x:px,y:py}); qx(px,px); qy(py,py); }
         hoverImg.classList.add('on');
         cursor.classList.add('hide');
         if(!iraf) itick();
@@ -1264,16 +1296,43 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
 (function(){
 'use strict';
 
-/* ── Project data ── */
+/* ── Project data ──
+   One line = one company (one card). Its videos live in  videos/work/<slug>/ :
+     card.mp4            short muted loop that plays on the card
+     01.mp4, 02.mp4 …    the full videos shown in the player when the card is clicked (01 = the one on the card)
+     01.jpg, 02.jpg …    still of each video (thumbnails + shown while loading)
+   `videos` = how many full videos the folder has. Web versions are made from the originals in "our work/". */
+const WORK_DIR='videos/work/';
 const PROJECTS=[
-  {num:'01',date:'2024',name:'NABERAULI',   type:'Show Reel',   desc:'Cinematic brand story capturing the soul of Georgian craftsmanship — shot on location.',chips:['Show Reel','Video','Brand Story'],hue:220,sat:55},
-  {num:'02',date:'2024',name:'QUICKSHIPPER',type:'Commercial',   desc:'Fast-paced product launch commercial for Georgia\'s leading last-mile delivery platform.',chips:['Commercial','Motion','Social'],hue:200,sat:60},
-  {num:'03',date:'2023',name:'IMEDI L',     type:'Campaign',     desc:'Full-funnel campaign production — TV spot, digital assets and OOH for a top media brand.',chips:['Campaign','TV Spot','Multi-Platform'],hue:260,sat:50},
-  {num:'04',date:'2023',name:'COUNTMAN',    type:'Service Video', desc:'Explainer + testimonial series for an enterprise workforce management platform.',chips:['Explainer','Testimonial','B2B'],hue:185,sat:55},
-  {num:'05',date:'2024',name:'2 TONS',      type:'Recipe Video', desc:'Craveable recipe content for Tbilisi\'s beloved burger joint — crafted for social feeds.',chips:['Recipe','Food','Social'],hue:28,sat:70},
-  {num:'06',date:'2024',name:'BURGER BOSS', type:'Recipe Video', desc:'Bold, kinetic recipe videos turning a street-food brand into a scroll-stopping machine.',chips:['Recipe','Brand Video','Motion'],hue:12,sat:65}
-];
+  {name:'AMI',                slug:'ami',                videos:2, hue:220},
+  {name:'Avlabari Residence', slug:'avlabari-residence', videos:1, hue:205},
+  {name:'Domenebi',           slug:'domenebi',           videos:2, hue:250},
+  {name:'Krtsanisi Grande',   slug:'krtsanisi-grande',   videos:2, hue:230},
+  {name:'Lego',               slug:'lego',               videos:2, hue:200},
+  {name:'Photomate',          slug:'photomate',          videos:1, hue:260},
+  {name:'Pillar Dighomi',     slug:'pillar-dighomi',     videos:1, hue:215},
+  {name:'Pillar Park',        slug:'pillar-park',        videos:3, hue:240},
+  {name:'Pillar Samgori',     slug:'pillar-samgori',     videos:3, hue:225},
+  {name:'Quickshipper',       slug:'quickshipper',       videos:2, hue:200},
+  {name:'Sandora',            slug:'sandora',            videos:4, hue:255},
+  {name:'SCC',                slug:'scc',                videos:1, hue:235}
+].map(p=>({...p,sat:55}));
 const N=PROJECTS.length;
+const vidSrc=(p,k)=>`${WORK_DIR}${p.slug}/${String(k+1).padStart(2,'0')}.mp4`;
+const posterSrc=(p,k)=>`${WORK_DIR}${p.slug}/${String(k+1).padStart(2,'0')}.jpg`;
+const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* card media: a muted looping clip per company, painted into the card every frame it plays */
+const cardVid=PROJECTS.map(p=>{
+  const v=document.createElement('video');
+  v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='metadata';
+  v.setAttribute('muted','');v.setAttribute('playsinline','');
+  v.src=`${WORK_DIR}${p.slug}/card.mp4`;
+  return v;
+});
+const cardPoster=PROJECTS.map(p=>{const im=new Image();im.decoding='async';im.src=posterSrc(p,0);return im;});
+const cardPaintedAt=new Array(N).fill(-1);   // video time last painted into the card buffer (-1 = never)
+let lbOpen=false;                             // player open → card clips pause
 
 /* ── State ── */
 let idx=0;           // current project index (float for lerp)
@@ -1370,12 +1429,44 @@ function resize(){
   /* phones: ~55% of the screen width so each card is actually readable; desktop keeps the wide arc */
   const cw=PHONE?Math.round(Math.min(W*0.56,H*0.27)):Math.round(W*0.18);
   const ch=Math.round(cw*1.4);
-  cardBufs=PROJECTS.map(p=>makeCardBuffer(p,cw,ch));
+  cardBufs=PROJECTS.map(p=>makeCardBuffer(p,cw,ch));   // gradient placeholder until the poster / clip has loaded
   // red-only / blue-only copies used for the RGB split on hover
-  const tint=(buf,col)=>{const t=document.createElement('canvas');t.width=buf.width;t.height=buf.height;const c=t.getContext('2d');c.drawImage(buf,0,0);c.globalCompositeOperation='multiply';c.fillStyle=col;c.fillRect(0,0,t.width,t.height);return t;};
-  cardTintR=cardBufs.map(b=>tint(b,'#ff0000'));
-  cardTintB=cardBufs.map(b=>tint(b,'#0000ff'));
+  const blank=b=>{const t=document.createElement('canvas');t.width=b.width;t.height=b.height;return t;};
+  cardTintR=cardBufs.map(blank);
+  cardTintB=cardBufs.map(blank);
+  cardPaintedAt.fill(-1);
+  for(let i=0;i<N;i++){paintCard(i);tintCard(i);}
 }
+/* draw `src` into the card buffer like CSS object-fit:cover */
+function coverDraw(c,src,sw,sh,w,h){
+  const s=Math.max(w/sw,h/sh),dw=sw*s,dh=sh*s;
+  c.drawImage(src,(w-dw)/2,(h-dh)/2,dw,dh);
+}
+/* refresh card i from its clip (or poster); returns true if the buffer changed */
+function paintCard(i){
+  const b=cardBufs[i];if(!b)return false;
+  const v=cardVid[i],im=cardPoster[i],c=b.getContext('2d');
+  if(v.readyState>=2&&v.videoWidth){
+    if(v.currentTime===cardPaintedAt[i])return false;
+    cardPaintedAt[i]=v.currentTime;
+    coverDraw(c,v,v.videoWidth,v.videoHeight,b.width,b.height);return true;
+  }
+  if(cardPaintedAt[i]===-1&&im.complete&&im.naturalWidth){
+    cardPaintedAt[i]=-2;
+    coverDraw(c,im,im.naturalWidth,im.naturalHeight,b.width,b.height);return true;
+  }
+  return false;
+}
+function tintCard(i){
+  [[cardTintR[i],'#ff0000'],[cardTintB[i],'#0000ff']].forEach(([t,col])=>{
+    if(!t)return;const c=t.getContext('2d');
+    c.globalCompositeOperation='source-over';c.drawImage(cardBufs[i],0,0);
+    c.globalCompositeOperation='multiply';c.fillStyle=col;c.fillRect(0,0,t.width,t.height);
+    c.globalCompositeOperation='source-over';
+  });
+}
+cardPoster.forEach((im,i)=>im.addEventListener('load',()=>{if(paintCard(i))tintCard(i);}));
+cardVid.forEach((v,i)=>v.addEventListener('loadeddata',()=>{if(paintCard(i))tintCard(i);}));
 resize();
 window.addEventListener('resize',()=>{resize()});
 
@@ -1420,6 +1511,7 @@ function cardPath(ctx,x,y,cw,ch,r,dxL,dxR){
   ctx.closePath();
 }
 const ZERO=()=>0;
+const MOSAIC=document.createElement('canvas'),MOSAIC_CTX=MOSAIC.getContext('2d');
 
 /* ── Draw one card at position on arc ──
    fx = {hv (0..1 hover), mx,my (mouse in canvas px), vel, glitch:{on,band,dx}, tR,tB (tinted buffers)} */
@@ -1464,9 +1556,9 @@ function drawCard(ctx,buf,cx,cy,scale,alpha,isCenter,accentHue,mouseNX,mouseNY,e
     const blockSize=Math.max(3,Math.round(10*dist)*scale);
     const tempW=Math.max(1,Math.round(cw/blockSize));
     const tempH=Math.max(1,Math.round(ch/blockSize));
-    const tmp=document.createElement('canvas');tmp.width=tempW;tmp.height=tempH;
-    const tCtx=tmp.getContext('2d');
-    tCtx.imageSmoothingEnabled=false;
+    const tmp=MOSAIC;if(tmp.width!==tempW)tmp.width=tempW;if(tmp.height!==tempH)tmp.height=tempH;   // one scratch canvas, reused every frame
+    const tCtx=MOSAIC_CTX;
+    tCtx.clearRect(0,0,tempW,tempH);tCtx.imageSmoothingEnabled=false;
     tCtx.drawImage(buf,0,0,tempW,tempH);
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(tmp,x,y,cw,ch);
@@ -1529,6 +1621,20 @@ function drawCard(ctx,buf,cx,cy,scale,alpha,isCenter,accentHue,mouseNX,mouseNY,e
   ctx.shadowBlur=0;
   ctx.restore();
 
+  // ── Play button on the centre card (click opens the company's videos) ──
+  if(isCenter||hv>0.05){
+    const pr=Math.max(18,cw*0.085)*(1+hv*0.12),pa=alpha*(isCenter?0.92:hv);
+    ctx.save();
+    ctx.globalAlpha=pa;
+    ctx.beginPath();ctx.arc(cx,cy,pr,0,Math.PI*2);
+    ctx.fillStyle='rgba(6,4,14,0.42)';ctx.fill();
+    ctx.lineWidth=1.5;ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx-pr*0.28,cy-pr*0.42);ctx.lineTo(cx+pr*0.46,cy);ctx.lineTo(cx-pr*0.28,cy+pr*0.42);ctx.closePath();
+    ctx.fillStyle='#fff';ctx.fill();
+    ctx.restore();
+  }
+
   // ── Floor reflection ──
   if((isCenter||scale>0.4)&&!(window.LOOPER_THEME&&window.LOOPER_THEME.light)){     // mirror floor only reads on the dark stage
     const ry=cy+ch/2*scale;
@@ -1568,9 +1674,7 @@ function setInfoText(i){
   if(i===_shownText)return;
   _shownText=i;
   const p=PROJECTS[i];
-  scramble(document.getElementById('wipNameText'),p.name,420);
-  const d=document.getElementById('wipDesc');
-  if(d){d.style.opacity=0;setTimeout(()=>{d.textContent=p.desc;d.style.opacity=1},170);}
+  scramble(document.getElementById('wipNameText'),p.name.toUpperCase(),420);
 }
 
 /* ── Accent + tick counter follow the centre project ── */
@@ -1579,8 +1683,6 @@ function updateInfo(i){
   if(i===_lastInfoIdx)return;
   _lastInfoIdx=i;
   const p=PROJECTS[i];
-  const cur=document.getElementById('wtCur');
-  if(cur)cur.textContent=p.num;
   const [r,g,b]=(window.LOOPER_THEME&&window.LOOPER_THEME.light)?hueToRgb(14+(p.hue%60)/60*14,100,55):hueToRgb(p.hue,90,60);
   const sec=document.getElementById('work');
   if(sec){
@@ -1603,30 +1705,33 @@ const wtTicks=document.getElementById('wtTicks'),wtMarker=document.getElementByI
   }
 })();
 
-/* ── Metadata overlay on the hovered card ── */
-const pinfo=document.getElementById('wPinfo');
-let _pinfoI=-1;
-function renderPinfo(i){
-  if(!pinfo||i===_pinfoI)return;
-  _pinfoI=i;
-  const p=PROJECTS[i];
-  pinfo.innerHTML=
-    `<div class="pi-row"><span>YEAR</span><b>${p.date}</b></div>`+
-    `<div class="pi-row"><span>NAME</span><b>${p.name}</b></div>`+
-    `<div class="pi-row"><span>TYPE</span><b>${p.type}</b></div>`+
-    `<div class="pi-row"><span>SCOPE</span><b>${p.chips.join('<br>')}</b></div>`;
-  pinfo.classList.remove('glitch');void pinfo.offsetWidth;pinfo.classList.add('glitch');
+/* ── Which card clips play: section on screen, player closed, card near the centre ── */
+function syncClips(live){
+  const reach=PHONE?1.2:2.2;
+  for(let i=0;i<N;i++){
+    const v=cardVid[i];
+    const want=live&&!lbOpen&&!document.hidden&&(REDUCED?Math.abs(i-idx)<0.5:Math.abs(i-idx)<=reach);
+    if(want&&v.paused&&!v._req){
+      v.preload='auto';v._req=true;
+      const pr=v.play();
+      if(pr&&pr.then)pr.then(()=>{v._req=false;},()=>{v._req=false;});else v._req=false;
+    }else if(!want&&!v.paused)v.pause();
+  }
 }
 
 /* ── Render loop ── */
 const wCursorEl=document.getElementById('workCursor');
 let t0=0;
 function render(ts){
-  if(window.stackLive && !window.stackLive(document.getElementById('workWrap'))){ t0=ts; requestAnimationFrame(render); return; }
+  if(window.stackLive && !window.stackLive(document.getElementById('workWrap'))){ syncClips(false); t0=ts; requestAnimationFrame(render); return; }
   const dt=Math.min((ts-t0)/1000,0.05);t0=ts;
 
   // lerp index towards target
   idx=lerp(idx,idxTarget,clamp(dt*8,0,1));
+
+  // card clips: only the centre card and its near neighbours play; new frames are painted into the cards
+  syncClips(true);
+  for(let i=0;i<N;i++){ if(!cardVid[i].paused&&paintCard(i)&&hoverAmt[i]>0.01)tintCard(i); }
 
   // lerp accent hue from mouse X
   accentHTarget=mouseXToHue(mouseNX);
@@ -1739,15 +1844,8 @@ function render(ts){
   const ci=((Math.round(idx)%N)+N)%N;
   if(ci!==lastIdx){lastIdx=ci;updateInfo(ci);}
   setInfoText(hoverI>=0?hoverI:ci);
-  if(pinfo){
-    if(hoverI>=0){
-      const rc=cardRects[hoverI];
-      renderPinfo(hoverI);
-      pinfo.style.left=rc.x+'px';pinfo.style.top=rc.y+'px';pinfo.style.width=rc.w+'px';pinfo.style.height=rc.h+'px';
-      pinfo.classList.add('on');
-    } else pinfo.classList.remove('on');
-  }
   if(wCursorEl)wCursorEl.classList.toggle('on-card',hoverI>=0);
+  canvas.style.cursor=hoverI>=0?'pointer':'';
 
   requestAnimationFrame(render);
 }
@@ -1807,12 +1905,18 @@ SEC&&SEC.addEventListener('mousemove',e=>{
   inSection=true;
 });
 SEC&&SEC.addEventListener('mouseleave',()=>{inSection=false;mousePX=mousePY=-9999;});
-/* click a side card to bring it to the centre */
-canvas.addEventListener('click',()=>{if(hoverI>=0)scrollToIdx(hoverI);});
+/* click (or tap) a card → its videos open in the player. Hit-tested from the click point itself so taps work too */
+canvas.addEventListener('click',e=>{
+  const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  for(let k=lastOrder.length-1;k>=0;k--){
+    const i=lastOrder[k],rc=cardHit[i];
+    if(rc&&px>=rc.x&&px<=rc.x+rc.w&&py>=rc.y&&py<=rc.y+rc.h){openPlayer(i);return;}
+  }
+});
 
 /* ── Keyboard ── */
 document.addEventListener('keydown',e=>{
-  if(!SEC)return;
+  if(!SEC||lbOpen)return;
   const r=SEC.getBoundingClientRect();
   if(r.top>window.innerHeight||r.bottom<0)return;
   // pages are stacked: only react while this page is the one actually on screen
@@ -1830,18 +1934,85 @@ if(workList){
   PROJECTS.forEach((p,i)=>{
     const li=document.createElement('li'), b=document.createElement('button');
     b.type='button';
-    b.textContent=`${p.name} — ${p.type}, ${p.date}. ${p.desc}`;
-    b.addEventListener('click',()=>scrollToIdx(i));
+    b.textContent=`${p.name}: watch ${p.videos} video${p.videos>1?'s':''}`;
+    b.addEventListener('click',()=>{scrollToIdx(i);openPlayer(i);});
     li.appendChild(b); workList.appendChild(li);
   });
 }
+
+/* ── Player: clicking a company opens all of its videos. The clicked one plays, the rest line up underneath ── */
+const LB=document.getElementById('workPlayer');
+const lbVideo=document.getElementById('wpVideo'),lbThumbs=document.getElementById('wpThumbs');
+const lbTitle=document.getElementById('wpTitle'),lbCount=document.getElementById('wpCount');
+let lbProj=-1,lbCur=0,lbReturn=null;
+function selectVideo(k,autoplay){
+  const p=PROJECTS[lbProj];if(!p)return;
+  lbCur=clamp(k,0,p.videos-1);
+  lbVideo.poster=posterSrc(p,lbCur);
+  lbVideo.src=vidSrc(p,lbCur);
+  if(autoplay){const pr=lbVideo.play();if(pr&&pr.catch)pr.catch(()=>{});}
+  [...lbThumbs.children].forEach((t,j)=>{t.classList.toggle('on',j===lbCur);t.setAttribute('aria-current',j===lbCur?'true':'false');});
+  lbCount.textContent=p.videos>1?`${String(lbCur+1).padStart(2,'0')} / ${String(p.videos).padStart(2,'0')}`:'';
+  const on=lbThumbs.children[lbCur];if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+}
+function openPlayer(i,k=0){
+  if(!LB)return;
+  const p=PROJECTS[i];lbProj=i;
+  lbReturn=document.activeElement;
+  lbTitle.textContent=p.name;
+  lbThumbs.innerHTML='';
+  lbThumbs.hidden=p.videos<2;
+  for(let j=0;j<p.videos;j++){
+    const b=document.createElement('button');
+    b.type='button';b.className='wp-thumb';b.style.setProperty('--d',(j*70)+'ms');
+    b.setAttribute('aria-label',`${p.name}, video ${j+1}`);
+    b.innerHTML=`<img src="${posterSrc(p,j)}" alt="" loading="lazy"><span>${String(j+1).padStart(2,'0')}</span>`;
+    b.addEventListener('click',()=>selectVideo(j,true));
+    lbThumbs.appendChild(b);
+  }
+  lbOpen=true;syncClips(false);
+  LB.hidden=false;LB.setAttribute('aria-hidden','false');
+  document.documentElement.style.overflow='hidden';
+  requestAnimationFrame(()=>LB.classList.add('open'));
+  selectVideo(k,true);
+  document.getElementById('wpClose').focus({preventScroll:true});
+}
+function closePlayer(){
+  if(!lbOpen)return;
+  lbOpen=false;
+  lbVideo.pause();
+  LB.classList.remove('open');LB.setAttribute('aria-hidden','true');
+  document.documentElement.style.overflow='';
+  setTimeout(()=>{if(!lbOpen){LB.hidden=true;lbVideo.removeAttribute('src');lbVideo.load();}},350);
+  if(lbReturn&&lbReturn.focus)lbReturn.focus({preventScroll:true});
+}
+if(LB){
+  LB.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closePlayer();});
+  /* when one video ends, the next one starts */
+  lbVideo.addEventListener('ended',()=>{const p=PROJECTS[lbProj];if(p&&lbCur<p.videos-1)selectVideo(lbCur+1,true);});
+  document.addEventListener('keydown',e=>{
+    if(!lbOpen)return;
+    if(e.key==='Escape'){e.preventDefault();closePlayer();return;}
+    if(e.target===lbVideo)return;   // the video's own controls use the arrows for seeking
+    if(e.key==='ArrowRight'){e.preventDefault();selectVideo(lbCur+1,true);}
+    if(e.key==='ArrowLeft'){e.preventDefault();selectVideo(lbCur-1,true);}
+    if(e.key==='Tab'){   // keep focus inside the player
+      const f=[...LB.querySelectorAll('button,video')].filter(el=>!el.closest('[hidden]'));
+      if(!f.length)return;
+      const a=f[0],z=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}
+      else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}
+    }
+  });
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)syncClips(false);});
 
 /* ── Custom cursor ── */
 const wCursor=document.getElementById('workCursor');
 if(SEC&&wCursor){
   let wx=0,wy=0,wCx=0,wCy=0,wRaf=0;
   function wTick(){wCx+=(wx-wCx)*0.12;wCy+=(wy-wCy)*0.12;wCursor.style.left=wCx+'px';wCursor.style.top=wCy+'px';wRaf=requestAnimationFrame(wTick);}
-  SEC.addEventListener('mouseenter',()=>{wCursor.classList.add('visible');if(!wRaf)wTick();});
+  SEC.addEventListener('mouseenter',()=>{wCursor.classList.add('visible');if(!wRaf&&getComputedStyle(wCursor).display!=='none')wTick();});
   SEC.addEventListener('mouseleave',()=>{wCursor.classList.remove('visible');cancelAnimationFrame(wRaf);wRaf=0;});
   SEC.addEventListener('mousemove',e=>{wx=e.clientX;wy=e.clientY;});
 }
