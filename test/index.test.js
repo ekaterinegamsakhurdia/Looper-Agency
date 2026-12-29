@@ -95,7 +95,7 @@ test('icon-only controls have an accessible name', () => {
 
 test('stat counters start at 0 and have numeric targets', () => {
   const counters = tags.filter((t) => 'data-count' in t.attrs);
-  assert.deepEqual(counters.map((t) => t.attrs['data-count']), ['102', '5', '500', '1.9']);
+  assert.deepEqual(counters.map((t) => t.attrs['data-count']), ['102', '6', '500', '2.4']);
   const starts = [...html.matchAll(/data-count="[\d.]+"[^>]*>([^<]*)</g)].map((m) => m[1]);
   assert.deepEqual(starts, ['0', '0', '0', '0']);
 });
@@ -128,7 +128,7 @@ test('service rows carry no numbering and have valid cursor icons', () => {
 
 test('config.js has one image per hero card and service row', () => {
   const config = loadConfig();
-  assert.equal(config.heroCards.length, 12);
+  assert.equal(config.heroCards.length, 9);
   assert.equal(config.services.length, byClass('svc-row').length);
 });
 

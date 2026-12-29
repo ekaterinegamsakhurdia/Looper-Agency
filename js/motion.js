@@ -4,7 +4,7 @@
      2. Scroll reveals (.rv) with ScrollTrigger.batch
      3. Push-back between stacked pages, scrubbed to the scroll
      4. Smooth mouse-wheel scrolling with gsap.quickTo (native scroll stays, so sticky pins keep working)
-     5. Advertising dashboard: 3D chart stage, extruded bars, counters, tilting cards, flip-in rows and chips
+     5. Advertising figures: counters, flip-in cells and lists
    Reduced motion: no motion at all, everything is shown in its final state.
    Without GSAP this file does nothing and js/main.js runs its own simpler versions.
 ═══════════════════════════════════════════════════════════ */
@@ -145,7 +145,7 @@ mm.add(`${MOTION} and (pointer: fine)`, () => {
 /* ── 5. ADVERTISING DASHBOARD ─────────────────────────────── */
 const RES = $('#results');
 if(RES){
-  /* counters: "$1.9M+", "32.4K+", "<0.1%", "$1,168K"… count up from 0 in their own format */
+  /* counters: "$1.2M+", "38.8K+", "$100K+"… count up from 0 in their own format */
   const parse = el => {
     if(el._num) return el._num;
     const m = el.textContent.trim().match(/^(\D*)([\d,]*\.?\d+)(.*)$/);
@@ -163,9 +163,6 @@ if(RES){
         onUpdate: () => { el.textContent = n.pre + fmt(n, o.v) + n.post; } });
     });
   };
-  /* the period toggle shows .p12 or .pall: only the visible ones count */
-  const visibleNums = scope => $$(scope, RES).filter(el => el.offsetParent !== null);   // the hidden period has display:none
-
   mm.add(MOTION, () => {
     const once = (trigger, fn, start = 'top 82%') => ScrollTrigger.create({ trigger, start, once: true, onEnter: fn });
 
@@ -176,79 +173,11 @@ if(RES){
       gsap.set(cells, { autoAlpha: 0, rotationX: -68, transformPerspective: 900, transformOrigin: '50% 100%' });
       once(hero, () => {
         gsap.to(cells, { autoAlpha: 1, rotationX: 0, duration: 1.3, ease: 'expo.out', stagger: 0.12, clearProps: 'transform' });
-        count(visibleNums('.res-num .p12,.res-num .pall'), 1.9, 0.12);
+        count($$('.res-num', hero), 1.9, 0.12);
       });
     }
     const facts = $('.res-facts', RES);
-    if(facts) once(facts, () => count(visibleNums('.res-mid .p12,.res-mid .pall,.res-mid:not(:has(span))'), 1.5, 0.1));
-
-    /* pointer: a chart's whole stage turns a few degrees toward the cursor once its intro has played */
-    function turnStage(card, stage, REST, isReady, amt = { x: 10, y: 16 }){
-      if(!card || !matchMedia(FINE).matches) return;
-      const rx = gsap.quickTo(stage, 'rotationX', { duration: 0.9, ease: 'power3.out' });
-      const ry = gsap.quickTo(stage, 'rotationY', { duration: 0.9, ease: 'power3.out' });
-      card.addEventListener('pointermove', e => {
-        if(!isReady()) return;
-        const r = card.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;
-        rx(REST.rotationX - ny * amt.x); ry(REST.rotationY + nx * amt.y);
-      });
-      card.addEventListener('pointerleave', () => { if(isReady()){ rx(REST.rotationX); ry(REST.rotationY); } });
-    }
-
-    /* growth chart: the plot rises from a floor-like tilt to a three-quarter view, bars extrude upward */
-    const stage = $('.res-stage', RES);
-    if(stage){
-      const card = stage.closest('.res-card');
-      const bars = $$('.res-chart i', stage), labels = $$('.res-chart strong', stage), years = $$('.res-chart span', stage), lines = $$('.res-grid span', stage);
-      const REST = matchMedia('(max-width: 768px)').matches ? { rotationX: 10, rotationY: -8 } : { rotationX: 14, rotationY: -14 };
-      gsap.set(stage, { rotationX: 58, rotationY: -32, y: 30, autoAlpha: 0, transformOrigin: '50% 100%' });
-      gsap.set(bars, { scaleY: 0, transformOrigin: '50% 100%' });
-      gsap.set(labels, { autoAlpha: 0, filter: 'blur(6px)' });
-      gsap.set([...years, ...lines], { autoAlpha: 0 });
-      let ready = false;
-      const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' }, onComplete: () => { ready = true; } });
-      tl.to(stage, { ...REST, y: 0, autoAlpha: 1, duration: 1.7 }, 0)
-        .to(lines, { autoAlpha: 1, duration: 0.8, stagger: 0.08 }, 0.25)
-        .to(years, { autoAlpha: 1, duration: 0.6, stagger: 0.08 }, 0.45)
-        .to(bars, { scaleY: 1, duration: 1.3, stagger: 0.14, ease: 'expo.out' }, 0.55)
-        .to(labels, { autoAlpha: 1, filter: 'blur(0px)', duration: 0.7, stagger: 0.14, ease: 'power2.out' }, 1.0);
-      once(card, () => tl.play(), 'top 78%');
-      turnStage(card, stage, REST, () => ready);
-    }
-
-    /* placement share: the segments draw left to right, their label and the legend follow, figures sharpen in and count */
-    const stack = $('.res-stack', RES);
-    if(stack){
-      const segs = $$('i', stack), inner = $$('span', stack), legend = $$('.res-legend li', RES), figs = $$('.res-legend strong', RES);
-      gsap.set(segs, { scaleX: 0, transformOrigin: '0% 50%' });
-      gsap.set(inner, { autoAlpha: 0, x: -8 });
-      gsap.set(legend, { autoAlpha: 0, y: 8 });
-      gsap.set(figs, { filter: 'blur(6px)' });
-      once(stack.closest('.res-card'), () => {
-        gsap.timeline({ defaults: { ease: 'expo.out' } })
-          .to(segs, { scaleX: 1, duration: 1.3, stagger: 0.14 }, 0.1)
-          .to(inner, { autoAlpha: 1, x: 0, duration: 0.7 }, 0.7)
-          .to(legend, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08 }, 0.35)
-          .to(figs, { filter: 'blur(0px)', duration: 0.7, stagger: 0.1, ease: 'power2.out' }, 0.5)
-          .add(() => count(figs, 1.4, 0.1), 0.5);
-      }, 'top 78%');
-    }
-
-    /* industries: rows fade up, bars draw from the left, figures sharpen in and count */
-    const ind = $('.res-ind', RES);
-    if(ind){
-      const head = $('.res-ind-head', RES), rows = $$('li', ind), bars = $$('b', ind), figs = $$('strong,small', ind);
-      gsap.set([head, ...rows], { autoAlpha: 0, y: 8 });
-      gsap.set(bars, { scaleX: 0, transformOrigin: '0% 50%' });
-      gsap.set(figs, { filter: 'blur(6px)' });
-      once(ind.closest('.res-card'), () => {
-        gsap.timeline({ defaults: { ease: 'expo.out' } })
-          .to([head, ...rows], { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.06 }, 0)
-          .to(bars, { scaleX: 1, duration: 1.3, stagger: 0.07 }, 0.3)
-          .to(figs, { filter: 'blur(0px)', duration: 0.7, stagger: 0.04, ease: 'power2.out' }, 0.45)
-          .add(() => count(visibleNums('.res-ind strong .p12,.res-ind strong .pall,.res-ind small .p12,.res-ind small .pall'), 1.3, 0.05), 0.45);
-      }, 'top 78%');
-    }
+    if(facts) once(facts, () => count($$('.res-mid', facts), 1.5, 0.1));
 
     /* tools: each column's rule draws across, its items rise in after it */
     const eco = $('.res-eco', RES);
@@ -260,32 +189,6 @@ if(RES){
         groups.forEach((g, i) => tl.to($$('h4,li', g), { autoAlpha: 1, y: 0, stagger: 0.04, clearProps: 'transform' }, i * 0.1));
       });
     }
-
-    /* switching the period: the newly shown figures count again */
-    const onPeriod = () => requestAnimationFrame(() => count(visibleNums('.res-num .p12,.res-num .pall,.res-mid .p12,.res-mid .pall,.res-ind strong .p12,.res-ind strong .pall,.res-ind small .p12,.res-ind small .pall'), 1.1, 0.03));
-    const radios = $$('input[name="resPeriod"]', RES);
-    radios.forEach(r => r.addEventListener('change', onPeriod));
-    return () => radios.forEach(r => r.removeEventListener('change', onPeriod));
-  });
-
-  /* cards tilt toward the cursor and catch a soft light where it points (the growth card turns its stage instead) */
-  mm.add(`${MOTION} and ${FINE}`, () => {
-    const cards = $$('.res-card', RES).filter(c => !c.querySelector('.res-stage'));
-    const offs = cards.map(card => {
-      const rx = gsap.quickTo(card, 'rotationX', { duration: 0.8, ease: 'power3.out' });
-      const ry = gsap.quickTo(card, 'rotationY', { duration: 0.8, ease: 'power3.out' });
-      const move = e => {
-        const r = card.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
-        gsap.set(card, { transformPerspective: 1400 });
-        rx((0.5 - ny) * 5); ry((nx - 0.5) * 6);
-        card.style.setProperty('--mx', (nx * 100).toFixed(1) + '%'); card.style.setProperty('--my', (ny * 100).toFixed(1) + '%');
-      };
-      const leave = () => { rx(0); ry(0); };
-      card.classList.add('tilt');
-      card.addEventListener('pointermove', move); card.addEventListener('pointerleave', leave);
-      return () => { card.removeEventListener('pointermove', move); card.removeEventListener('pointerleave', leave); card.classList.remove('tilt'); };
-    });
-    return () => offs.forEach(f => f());
   });
 }
 

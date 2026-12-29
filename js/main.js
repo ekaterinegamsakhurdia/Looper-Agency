@@ -17,12 +17,12 @@ const PARTNER_DEFAULTS = [
 ];
 function loadPartners(){
   try{const s=localStorage.getItem('looper_partners');if(s)return JSON.parse(s);}catch(e){}
-  return PARTNER_DEFAULTS.slice(0,10).map(p=>({...p,photo:null}));
+  return PARTNER_DEFAULTS.slice(0,9).map(p=>({...p,photo:null}));
 }
 function savePartners(arr){
   try{localStorage.setItem('looper_partners',JSON.stringify(arr));}catch(e){}
 }
-let partners = loadPartners().slice(0,10);
+let partners = loadPartners().slice(0,9);
 
 /* ── Image config (set in js/config.js when running as a project; empty here) ── */
 /* GSAP (loaded from index.html) takes over the scroll reveals, push-back, wheel smoothing and dashboard motion in js/motion.js;
@@ -409,7 +409,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
 
 /* ═══════════════════════════════════════════════════════════
    HERO CARD RING — Grail-style 3D carousel
-   10 cards stand on a tilted ring and turn around it. Fronts face outward,
+   9 cards stand on a tilted ring and turn around it. Fronts face outward,
    so the far (upper) half of the ring shows the BACKS. The mouse tilts the
    whole ring and the hovered card pops forward with a Chapter-03 style
    neon edge. Scrolling gathers the ring into one stack.
@@ -417,7 +417,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
 (function(){
   const layer = document.getElementById('orbitCardsLayer');
   if(!layer) return;
-  const N = partners.length;                     // 10
+  const N = partners.length;                     // 9
   const hero = document.getElementById('home');
   const ring = document.createElement('div');
   ring.className = 'orbit-ring';   // kept only as a (now empty) anchor — see the note in frame()
@@ -502,23 +502,31 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
 
   /* ── pointer ── */
   let mX=-9999, mY=-9999, mNX=0, mNY=0, mIn=false;
-  /* sliding the cursor (or a finger) sideways turns the ring with it: one hero width = DRAG_DEG */
+  /* press and drag (mouse or finger) sideways to spin the ring: one hero width = DRAG_DEG. Hover alone only tilts it */
   const DRAG_DEG = 240;
   let lastX = null, drag = 0;           // drag = degrees still to be turned (applied with a short glide)
+  let grabbed = false;
+  const letGo = ()=>{ grabbed=false; lastX=null; hero.classList.remove('grabbing'); };
   window.addEventListener('pointermove', e=>{
     const r = hero.getBoundingClientRect();
     mX=e.clientX; mY=e.clientY;
     mIn = e.clientY>=r.top && e.clientY<=r.bottom && e.clientY>=0;
     mNX = clamp((e.clientX-r.left)/r.width,0,1);        // 0..1
     mNY = clamp((e.clientY-r.top)/r.height,0,1);
-    if(mIn && lastX!==null && collect<0.25) drag += (e.clientX-lastX)/r.width*DRAG_DEG;
-    lastX = mIn ? e.clientX : null;
+    if(grabbed && e.pointerType==='mouse' && !(e.buttons&1)) letGo();   // button released outside the window
+    if(grabbed && lastX!==null && collect<0.25) drag += (e.clientX-lastX)/r.width*DRAG_DEG;
+    lastX = grabbed ? e.clientX : null;
   }, {passive:true});
-  const release = e=>{ if(e.pointerType!=='mouse'){ mIn=false; lastX=null; } };
-  window.addEventListener('pointerdown', e=>{ lastX=e.clientX; }, {passive:true});
+  hero.addEventListener('pointerdown', e=>{
+    if(e.button!==0 || e.target.closest('a,button')) return;
+    if(e.pointerType==='mouse') e.preventDefault();     // no text selection while dragging
+    grabbed=true; lastX=e.clientX; hero.classList.add('grabbing');
+  });
+  const release = e=>{ letGo(); if(e.pointerType!=='mouse') mIn=false; };
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
-  document.addEventListener('mouseleave', ()=>{ mIn=false; lastX=null; });
+  window.addEventListener('blur', letGo);
+  document.addEventListener('mouseleave', ()=>{ mIn=false; });
 
   /* ── state ── */
   let spin = Math.random()*360;          // ring rotation, degrees
@@ -545,7 +553,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
     // hit-test every 3rd frame (cheap): which front-facing card is under the pointer?
     if(frameNo++ % 2 === 0){
       let best=-1, bestA=999;
-      if(mIn && collect<0.25){
+      if(mIn && !grabbed && collect<0.25){
         for(let i=0;i<N;i++){
           const a = Math.abs(norm(spin + i*360/N));
           if(a>70) continue;
@@ -554,7 +562,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
         }
       }
       /* sticky hover: the popped card grows, so keep it while the pointer is still near it (no flicker at the edge) */
-      if(best<0 && hovered>=0 && mIn && collect<0.25){
+      if(best<0 && hovered>=0 && mIn && !grabbed && collect<0.25){
         const r=cardEls[hovered].getBoundingClientRect(), m=18;
         if(mX>=r.left-m && mX<=r.right+m && mY>=r.top-m && mY<=r.bottom+m) best=hovered;
       }
@@ -924,7 +932,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
    focus while its caption scrambles in (all of it kept calm and slow), hovered logos split
    into RGB under a light that follows the cursor, a blue cursor glow with a smoky trail drifts
    behind the wall, and a tick ruler with a gliding marker counts the industries.
-   Logos come from LOOPER_CONFIG.partners (images/partners/01 … 12) or the "Partner logos"
+   Logos come from LOOPER_CONFIG.partners (images/partners/01 … 24) or the "Partner logos"
    uploader (open the page with #edit).
 ═══════════════════════════════════════════════════════════ */
 (function(){
@@ -935,32 +943,45 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
   const heading = document.getElementById('ptHeading');
   if(!section || !grid || !wordBox || !tabsBox) return;
 
-  /* the 12 logos, in the order of images/partners/01 … 12 (caption under each) */
+  /* the 24 logos, in the order of images/partners/01 … 24 (caption under each) */
   const DATA = [
-    '#1 Bank in Georgia',
-    '#1 Transportation Company in Georgia',
-    'Most Trusted Insurance Company in Georgia',
-    '#2 Private University in Georgia',
-    '#3 Auto Parts Distributor in Georgia',
-    '#4 Oil Importer in Georgia',
-    'Tbilisi’s hub for dining and work',
-    'Trusted leader in International Retail',
-    'Highest Ranked Real Estate in Georgia',
-    'Top-Ranked Public School in Georgia',
-    '#1 Sales and Marketing Consulting',
-    'Leading Global Pizza Delivery Brand',
+    '#1 Bank in Georgia',                          // 0  Bank of Georgia
+    'Residential Real Estate Developer',           // 1  Pillar Park
+    'Juice and Nectar Brand',                      // 2  Sandora
+    'Global Construction Toy Brand',               // 3  Lego
+    'eSIM Mobile Internet App',                    // 4  Roamingo
+    'Residential Complex by Lisi Lake',            // 5  Lisi Trio
+    'Most Trusted Insurance Company in Georgia',   // 6  Imedi L
+    '#1 Transportation Company in Georgia',        // 7  Georgian Bus
+    '#4 Oil Importer in Georgia',                  // 8  Connect
+    'Door and Furniture Showrooms',                // 9  Gabuild
+    'Toy Store Chain',                             // 10 Super
+    'Investment Bank',                             // 11 Galt & Taggart
+    'Online Train and Bus Tickets',                // 12 TRE
+    'Premium Residential Complex',                 // 13 Krtsanisi Grande
+    'Residential Development',                     // 14 Maudi Residence
+    '#1 Sales and Marketing Consulting',           // 15 Prospect
+    'Residential Real Estate Developer',           // 16 New Group
+    'Supermarket Chain',                           // 17 Nikora
+    'Audit and Advisory Firm',                     // 18 Kreston Georgia
+    'Solar Energy Equipment Distributor',          // 19 Photomate
+    'Gulsavse',                                    // 20 Gulsavse (line of business not found)
+    'Bakery',                                      // 21 Merdini
+    'Beer Restaurant Chain',                       // 22 Ori Tona
+    'Sulfur Bath and Spa',                         // 23 Chreli Abano
   ];
   /* word at the end of the headline · tab label · logos it lights up (positions in DATA, from 0) */
   const INDUSTRIES = [
-    {word:'banks',          tab:'Banking',     logos:[0]},
-    {word:'universities',   tab:'Education',   logos:[3, 9]},
-    {word:'retailers',      tab:'Retail',      logos:[7, 4]},
-    {word:'restaurants',    tab:'Dining',      logos:[11, 6]},
-    {word:'insurers',       tab:'Insurance',   logos:[2]},
-    {word:'developers',     tab:'Real estate', logos:[8]},
-    {word:'carriers',       tab:'Transport',   logos:[1]},
-    {word:'fuel importers', tab:'Energy',      logos:[5]},
-    {word:'consultancies',  tab:'Consulting',  logos:[10]},
+    {word:'banks',          tab:'Banking',      logos:[0, 11]},
+    {word:'developers',     tab:'Real estate',  logos:[1, 5, 13, 14, 16]},
+    {word:'retailers',      tab:'Retail',       logos:[17, 10, 3, 9]},
+    {word:'food brands',    tab:'Food & drink', logos:[2, 21, 22]},
+    {word:'insurers',       tab:'Insurance',    logos:[6]},
+    {word:'carriers',       tab:'Transport',    logos:[7, 12]},
+    {word:'energy players', tab:'Energy',       logos:[8, 19]},
+    {word:'consultancies',  tab:'Consulting',   logos:[15, 18]},
+    {word:'tech products',  tab:'Tech',         logos:[4]},
+    {word:'spas',           tab:'Wellness',     logos:[23]},
   ];
   const DWELL = 4200;                         // ms each industry stays on
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1156,7 +1177,7 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
         cells.forEach(o=>o.classList.toggle('hov', o === c));
         grid.classList.add('hovering');
         // its industry takes the headline; if it already has it, the logo still tears awake
-        if(industryOf[c._i] !== cur) select(industryOf[c._i]);
+        if(industryOf[c._i] !== undefined && industryOf[c._i] !== cur) select(industryOf[c._i]);
         else if(!reduce){ c.classList.remove('tear'); void c.offsetWidth; c.classList.add('tear'); }
       }
     });
@@ -1298,21 +1319,21 @@ partners.forEach((p,i)=>{ const src = (LOOPER_CFG.heroCards||[])[i]; if(src) p.p
 
 /* ── Project data ──
    One line = one company (one card). Its videos live in  videos/work/<slug>/ :
-     card.mp4            short muted loop that plays on the card
+     card.mp4            short muted loop that plays on the card while it is hovered
      01.mp4, 02.mp4 …    the full videos shown in the player when the card is clicked (01 = the one on the card)
-     01.jpg, 02.jpg …    still of each video (thumbnails + shown while loading)
+     01.jpg, 02.jpg …    cover of each video (01 = the card; also thumbnails + shown while loading)
    `videos` = how many full videos the folder has. Web versions are made from the originals in "our work/". */
 const WORK_DIR='videos/work/';
 const PROJECTS=[
-  {name:'AMI',                slug:'ami',                videos:2, hue:220},
+  {name:'AMI',                slug:'ami',                videos:3, hue:220},
   {name:'Avlabari Residence', slug:'avlabari-residence', videos:1, hue:205},
-  {name:'Domenebi',           slug:'domenebi',           videos:2, hue:250},
+  {name:'Domenebi',           slug:'domenebi',           videos:1, hue:250},
   {name:'Krtsanisi Grande',   slug:'krtsanisi-grande',   videos:2, hue:230},
   {name:'Lego',               slug:'lego',               videos:2, hue:200},
   {name:'Photomate',          slug:'photomate',          videos:1, hue:260},
   {name:'Pillar Dighomi',     slug:'pillar-dighomi',     videos:1, hue:215},
-  {name:'Pillar Park',        slug:'pillar-park',        videos:3, hue:240},
-  {name:'Pillar Samgori',     slug:'pillar-samgori',     videos:3, hue:225},
+  {name:'Pillar Park',        slug:'pillar-park',        videos:2, hue:240},
+  {name:'Pillar Samgori',     slug:'pillar-samgori',     videos:2, hue:225},
   {name:'Quickshipper',       slug:'quickshipper',       videos:2, hue:200},
   {name:'Sandora',            slug:'sandora',            videos:4, hue:255},
   {name:'SCC',                slug:'scc',                videos:1, hue:235}
@@ -1428,14 +1449,26 @@ function resize(){
   PHONE=W<=768;
   /* phones: ~55% of the screen width so each card is actually readable; desktop keeps the wide arc */
   const cw=PHONE?Math.round(Math.min(W*0.56,H*0.27)):Math.round(W*0.18);
-  const ch=Math.round(cw*1.4);
-  cardBufs=PROJECTS.map(p=>makeCardBuffer(p,cw,ch));   // gradient placeholder until the poster / clip has loaded
+  boxH=Math.round(cw*1.5);                                     // tallest a card gets (portrait)
+  boxW=Math.round(PHONE?Math.min(cw*1.9,W*0.84):cw*1.9);       // widest a card gets (landscape)
+  cardBufs=[];cardTintR=[];cardTintB=[];
+  for(let i=0;i<N;i++)sizeCard(i);
+}
+/* every card has the shape of its video (the cover's shape until the video's size is known) */
+let boxW=0,boxH=0;
+function sizeCard(i){
+  if(!boxH)return;
+  const v=cardVid[i],im=cardPoster[i];
+  const r=v.videoWidth?v.videoWidth/v.videoHeight:im.naturalWidth?im.naturalWidth/im.naturalHeight:9/16;
+  let h=boxH,w=Math.round(h*r);
+  if(w>boxW){w=boxW;h=Math.round(w/r);}
+  const old=cardBufs[i];if(old&&old.width===w&&old.height===h)return;
+  cardBufs[i]=makeCardBuffer(PROJECTS[i],w,h);                 // gradient placeholder until the poster / clip has loaded
   // red-only / blue-only copies used for the RGB split on hover
-  const blank=b=>{const t=document.createElement('canvas');t.width=b.width;t.height=b.height;return t;};
-  cardTintR=cardBufs.map(blank);
-  cardTintB=cardBufs.map(blank);
-  cardPaintedAt.fill(-1);
-  for(let i=0;i<N;i++){paintCard(i);tintCard(i);}
+  const blank=()=>{const t=document.createElement('canvas');t.width=w;t.height=h;return t;};
+  cardTintR[i]=blank();cardTintB[i]=blank();
+  cardPaintedAt[i]=-1;
+  paintCard(i);tintCard(i);
 }
 /* draw `src` into the card buffer like CSS object-fit:cover */
 function coverDraw(c,src,sw,sh,w,h){
@@ -1446,14 +1479,23 @@ function coverDraw(c,src,sw,sh,w,h){
 function paintCard(i){
   const b=cardBufs[i];if(!b)return false;
   const v=cardVid[i],im=cardPoster[i],c=b.getContext('2d');
-  if(v.readyState>=2&&v.videoWidth){
+  if(!v.paused&&v.readyState>=2&&v.videoWidth){
     if(v.currentTime===cardPaintedAt[i])return false;
     cardPaintedAt[i]=v.currentTime;
     coverDraw(c,v,v.videoWidth,v.videoHeight,b.width,b.height);return true;
   }
-  if(cardPaintedAt[i]===-1&&im.complete&&im.naturalWidth){
+  if(v.paused&&cardPaintedAt[i]!==-2&&im.complete&&im.naturalWidth){
     cardPaintedAt[i]=-2;
-    coverDraw(c,im,im.naturalWidth,im.naturalHeight,b.width,b.height);return true;
+    const w=b.width,h=b.height,iw=im.naturalWidth,ih=im.naturalHeight;
+    coverDraw(c,im,iw,ih,w,h);
+    if(Math.abs(iw/ih/(w/h)-1)>0.04){   // cover shaped differently from the video: show all of it over a dimmed fill
+      const tiny=document.createElement('canvas');tiny.width=16;tiny.height=Math.max(1,Math.round(16*h/w));
+      coverDraw(tiny.getContext('2d'),im,iw,ih,tiny.width,tiny.height);
+      c.imageSmoothingEnabled=true;c.drawImage(tiny,0,0,w,h);   // blurred backdrop, without ctx.filter (Safari)
+      c.fillStyle='rgba(5,7,14,.72)';c.fillRect(0,0,w,h);
+      const s=Math.min(w/iw,h/ih);c.drawImage(im,(w-iw*s)/2,(h-ih*s)/2,iw*s,ih*s);
+    }
+    return true;
   }
   return false;
 }
@@ -1465,7 +1507,8 @@ function tintCard(i){
     c.globalCompositeOperation='source-over';
   });
 }
-cardPoster.forEach((im,i)=>im.addEventListener('load',()=>{if(paintCard(i))tintCard(i);}));
+cardPoster.forEach((im,i)=>im.addEventListener('load',()=>{sizeCard(i);if(paintCard(i))tintCard(i);}));
+cardVid.forEach((v,i)=>v.addEventListener('loadedmetadata',()=>sizeCard(i)));
 cardVid.forEach((v,i)=>v.addEventListener('loadeddata',()=>{if(paintCard(i))tintCard(i);}));
 resize();
 window.addEventListener('resize',()=>{resize()});
@@ -1707,10 +1750,9 @@ const wtTicks=document.getElementById('wtTicks'),wtMarker=document.getElementByI
 
 /* ── Which card clips play: section on screen, player closed, card near the centre ── */
 function syncClips(live){
-  const reach=PHONE?1.2:2.2;
   for(let i=0;i<N;i++){
     const v=cardVid[i];
-    const want=live&&!lbOpen&&!document.hidden&&(REDUCED?Math.abs(i-idx)<0.5:Math.abs(i-idx)<=reach);
+    const want=live&&!lbOpen&&!document.hidden&&i===hoverI;   // cards show their cover; only the hovered one plays
     if(want&&v.paused&&!v._req){
       v.preload='auto';v._req=true;
       const pr=v.play();
@@ -1729,9 +1771,9 @@ function render(ts){
   // lerp index towards target
   idx=lerp(idx,idxTarget,clamp(dt*8,0,1));
 
-  // card clips: only the centre card and its near neighbours play; new frames are painted into the cards
+  // card clips: only the hovered card plays; the others are painted with their cover
   syncClips(true);
-  for(let i=0;i<N;i++){ if(!cardVid[i].paused&&paintCard(i)&&hoverAmt[i]>0.01)tintCard(i); }
+  for(let i=0;i<N;i++){ if(paintCard(i)&&(cardVid[i].paused||hoverAmt[i]>0.01))tintCard(i); }
 
   // lerp accent hue from mouse X
   accentHTarget=mouseXToHue(mouseNX);

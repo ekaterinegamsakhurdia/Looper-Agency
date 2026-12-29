@@ -1,2 +1,2 @@
-Put the 12 partner logos here, named 01 … 12 (.png, .svg, .jpg or .webp).
-Order is listed in js/config.js. Transparent PNG / SVG looks best.
+The site shows 01.png ... 24.png (web-sized copies; dark logos sit on a light plate).
+The files named like '1 BOG.png' are the originals. Names and industries: js/main.js (const DATA).

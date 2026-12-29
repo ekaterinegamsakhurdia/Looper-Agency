@@ -14,7 +14,7 @@ Every change below is "edit a number, save, the page reloads".
 | `index.html` | All page content: texts, service rows, branding cards, team cards, career cards, stats, nav |
 | `css/styles.css` | Colours, fonts, spacing, sizes of everything that is plain HTML |
 | `js/main.js` | Everything that is animated or drawn: loader, hero card ring, Work gallery (canvas), partners collage, scroll behaviour |
-| `js/motion.js` | GSAP motion (loaded from the jsDelivr CDN): hero letter intro, scroll reveals, page push-back, smooth wheel, the 3D Advertising dashboard. If the CDN fails to load, `main.js` runs its own plain versions instead |
+| `js/motion.js` | GSAP motion (loaded from the jsDelivr CDN): hero letter intro, scroll reveals, page push-back, smooth wheel, the Advertising figures. If the CDN fails to load, `main.js` runs its own plain versions instead |
 | `js/config.js` | Picture paths (hero card fronts, card back, partner logos, service hover images, branding images) |
 | `images/…` | Drop your pictures here (see `js/config.js` for sizes) |
 | `careers/*.html` | One page per role + `resume.html` (the "Leave your resume" page) |
@@ -64,7 +64,7 @@ The site is dark-only. All colours are tokens at the very top of `css/styles.css
 
 ## 4. Hero — "Break the Loop" card ring
 
-**Number of cards** — `js/main.js`, search `slice(0,10)` (it appears **twice**, in `loadPartners()` and `let partners =`). Change both to the number you want (the ring spaces cards evenly, any number from 4 to ~14 works). If you want more than 11, first add entries to `PARTNER_DEFAULTS` (just above). Then add/remove the same number of picture paths in `js/config.js → heroCards`.
+**Number of cards** — `js/main.js`, search `slice(0,9)` (it appears **twice**, in `loadPartners()` and `let partners =`). Change both to the number you want (the ring spaces cards evenly, any number from 4 to ~14 works). If you want more than 11, first add entries to `PARTNER_DEFAULTS` (just above). Then add/remove the same number of picture paths in `js/config.js → heroCards`.
 
 | What | Search in `js/main.js` | Current | Effect |
 |---|---|---|---|
@@ -109,7 +109,7 @@ Cards are stacked front-to-back by depth, so a card in front always fully covers
 
 **Companies** — `js/main.js`, search `const PROJECTS=[`. One line = one card:
 `{name:'Pillar Park', slug:'pillar-park', videos:3, hue:240}`
-Each company's videos live in `videos/work/<slug>/`: `card.mp4` (short muted loop that plays on the card), `01.mp4`, `02.mp4`… (full videos for the player; `01` is the one on the card) and `01.jpg`, `02.jpg`… (stills). `videos` = how many full videos there are. Clicking a card opens the player with all of that company's videos: the first plays, the rest sit in a strip below, and when one ends the next starts.
+Each company's videos live in `videos/work/<slug>/`: `card.mp4` (short muted loop that plays on the card while hovered), `01.mp4`, `02.mp4`… (full videos for the player; `01` is the one on the card) and `01.jpg`, `02.jpg`… (stills). `videos` = how many full videos there are. Clicking a card opens the player with all of that company's videos: the first plays, the rest sit in a strip below, and when one ends the next starts.
 Add or delete lines; the tick marks and scroll length adjust by themselves. `hue` (0–360) is mapped into the brand blue→violet range.
 
 **Adding a new company's videos** (needs ffmpeg). The originals sit in `our work/<Company>/`, and they are far too big for the web, so make web versions:
@@ -189,10 +189,10 @@ Photos: `js/config.js` → `stories: [ … ]` — each `{ src, thumb, alt }` plu
 ## 14. Quick recipes
 
 * **Bigger phone cards in Work:** `js/main.js` → `Math.min(W*0.56,H*0.27)` → `Math.min(W*0.62,H*0.30)`, then raise `.work-info-panel` `bottom:150px` in the phone `@media` by ~20px.
-* **Fewer / more hero cards:** the two `slice(0,10)` in `js/main.js` + the list in `js/config.js`.
+* **Fewer / more hero cards:** the two `slice(0,9)` in `js/main.js` + the list in `js/config.js`.
 * **Calmer hero:** `SPIN_DEG_PER_S` → `4`, and set the per-card variation numbers in §4 to `0`.
 * **Bigger headings everywhere:** `.sec-title{` in `css/styles.css` (one rule drives every section title); other big texts: `.svc-row-name`, `.wip-name`, `.c-title`, `.statement-title`, `.cta-title`.
-* **GSAP motion tuning (`js/motion.js`):** push-back depth is `scale: 0.92` / `28px` corners in the push-back timeline; wheel glide is the `quickTo` `duration: 0.85`; the growth chart's resting 3D angle is `REST` (`rotationX: 16, rotationY: -22`; phones `10, -12`); bar depth is `--d:38px` on `.res-chart i` in `css/styles.css`. ScrollSmoother is deliberately not used: it moves the whole page in one wrapper, which breaks the sticky page stack.
+* **GSAP motion tuning (`js/motion.js`):** push-back depth is `scale: 0.92` / `28px` corners in the push-back timeline; wheel glide is the `quickTo` `duration: 0.85`; phones `10, -12`); bar depth is `--d:38px` on `.res-chart i` in `css/styles.css`. ScrollSmoother is deliberately not used: it moves the whole page in one wrapper, which breaks the sticky page stack.
 * **Different accent colour:** `--blue`, `--blue-rgb` and `--accent-ink` at the top of `css/styles.css` (and `#0066ff` in a few canvas colours in `js/main.js`: search `accentCSS` / `0,102,255` if you want it everywhere).
 
 ---
